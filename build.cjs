@@ -12,7 +12,7 @@ const html = read('index.html')
   .replace(/assets\/[\w-]+\.mp3/g, file => 'data:audio/mpeg;base64,' + read(file, 'base64'))
   .replace(/ *<link rel="preload".*?>\r?\n/g, '')
   .replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g, (_, file) => '<style>\n' + read(file) + '\n</style>')
-  .replace(/ *<script defer src="([\w-]+\.js)"><\/script>\r?\n/g, (_, file) => {
+  .replace(/ *<script defer src="((?:vendor\/)?[\w.-]+\.js)"><\/script>\r?\n/g, (_, file) => {
     scripts.push('<script>\n' + read(file) + '\n</script>');
     return '';
   })

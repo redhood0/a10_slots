@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="lobby.css">
   <link rel="stylesheet" href="crickets.css">
   <link rel="stylesheet" href="four.css">
+  <link rel="stylesheet" href="dice.css">
   <script defer src="sound.js"></script>
   <script defer src="blackjack.js"></script>
   <script defer src="four-engine.js"></script>
@@ -19,6 +20,10 @@
   <script defer src="cricket-art.js"></script>
   <script defer src="cricket-engine.js"></script>
   <script defer src="crickets.js"></script>
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="dice-engine.js"></script>
+  <script defer src="dice-model.js"></script>
+  <script defer src="dice.js"></script>
   <script defer src="lobby.js"></script>
 </head>
 <body>
@@ -137,6 +142,7 @@
     </section>
     <section id="four" aria-label="21点四人场" hidden></section>
     <section id="crickets" aria-label="斗蛐蛐" hidden></section>
+    <section id="dice" aria-label="骰子厅" hidden></section>
     <div class="notice" role="status"></div>
   </main>
   <audio id="payout" src="assets/coin-shower.mp3" preload="auto"></audio>
@@ -163,6 +169,7 @@
     </div>
   </dialog>
   <dialog id="cricket-rules" aria-labelledby="cricket-rules-title"></dialog>
+  <dialog id="dice-rules" aria-labelledby="dice-rule-title"></dialog>
   <dialog id="four-rules" aria-labelledby="four-title">
     <div class="panel">
       <h3 id="four-title">21点 · 四人场</h3>

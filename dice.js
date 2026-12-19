@@ -1,0 +1,326 @@
+'use strict';
+
+window.createDice = function (wallet) {
+  const root=document.querySelector('#dice');
+  const lobby=root.closest('.lobby');
+  const back=document.querySelector('#leave-table');
+  const rules=document.querySelector('#dice-rules');
+  const engine=window.DiceEngine;
+  const sound=window.lobbySound;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const hosts=['沈青禾','陆景川','苏曼红'];
+  const greetings=['好久不见，今晚想玩哪一种？','请入座。今晚想试试哪种玩法？','来得正好！想玩哪一种骰子？'];
+  const stakes=[10,50,100,500,1000];
+  const bets={small:'小',triple:'围骰',big:'大'};
+  const fmt=n=>n.toLocaleString('zh-CN');
+  const key='slots.dice.v1';
+  const $=selector=>root.querySelector(selector);
+  const blankCup=()=>({phase:'bet',choice:'big',stake:100,values:[1,2,3]});
+  const blankYacht=()=>({sheet:{},rolls:0,values:[1,2,3,4,5],held:Array(5).fill(false)});
+  let cup=blankCup(), yacht=blankYacht(), best=0, selected=null, host=-1;
+  let mode='menu', model, frame, motion='', progress=1;
+  const valid=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isInteger(x)&&x>=1&&x<=6);
+  try {
+    const saved=JSON.parse(localStorage.getItem(key));
+    if (saved) {
+      const {cup:c,yacht:y}=saved;
+      if (c&&valid(c.values,3)&&['bet','covered','done'].includes(c.phase)&&stakes.includes(c.stake)&&Object.hasOwn(bets,c.choice)) cup=c;
+      if (y&&valid(y.values,5)&&Array.isArray(y.held)&&y.held.length===5&&y.held.every(h=>typeof h==='boolean')&&
+        [0,1,2,3].includes(y.rolls)&&y.sheet&&Object.entries(y.sheet).every(([k,n])=>engine.categories.some(a=>a.id===k)&&Number.isInteger(n)&&n>=0&&n<=50)) yacht=y;
+      if(Number.isInteger(saved.best)&&saved.best>0) best=saved.best;
+    }
+  } catch {}
+  const save=()=>{try{localStorage.setItem(key,JSON.stringify({cup,yacht,best}));}catch{}};
+  const wing='<svg aria-hidden="true"><use href="#wing"/></svg>';
+  const star='<svg aria-hidden="true"><use href="#fan"/></svg>';
+  const miniCup=`<svg viewBox="0 0 104 102" aria-hidden="true">
+    <g fill="#711522" stroke="#ffdc8a" stroke-width="3">
+      <ellipse cx="52" cy="83" rx="46" ry="11"/>
+      <path d="M17 77 29 26h46l12 51q-30 14-70 0Z"/>
+      <ellipse cx="52" cy="26" rx="23" ry="6"/><ellipse cx="52" cy="19" rx="9" ry="4"/>
+      <path d="M21 69q30 11 62 0M28 34q24 7 48 0" fill="none"/>
+      <path d="m52 8 6 7-6 5-6-5Zm0 35 10 12-10 11-10-11Z" fill="#ffdb7d"/>
+    </g></svg>`;
+  const boat=`<svg viewBox="0 0 104 102" aria-hidden="true">
+    <g fill="#ffdf90"><path d="M50 7v56H14Q41 39 50 7Zm6 6v50h30Q62 46 56 13Z"/>
+    <path d="M5 68h94L84 82H20Z"/></g>
+    <path d="M9 91q9-7 18 0t18 0t18 0t18 0q8-6 15 0" fill="none" stroke="#ffdf90" stroke-width="4"/></svg>`;
+  root.innerHTML=`
+    <div class="dc-welcome">
+      <div class="dc-host"></div>
+      <div class="dc-host-label"></div>
+      <div class="dc-invitation">
+        <div class="dc-title">${wing} 骰子厅 ${wing}</div>
+        <div class="dc-bubble"></div>
+        <button class="dc-mode" data-mode="cup">${miniCup}<span><b>经典骰宝</b><small></small></span><i>›</i></button>
+        <button class="dc-mode" data-mode="yacht">${boat}<span><b>快艇骰子</b><small></small></span><i>›</i></button>
+      </div>
+    </div>
+    <div class="dc-table" hidden>
+      <div class="dc-nav"><button data-do="menu">‹ 换玩法</button><button data-do="rules">玩法规则</button></div>
+      <div class="dc-play">
+        <div class="dc-heading"></div>
+        <div class="dc-stage">
+          <div class="dc-model"></div>
+          <button class="dc-lift" data-do="lift" aria-label="点击骰盅开盅" hidden></button>
+          <div class="dc-holds"></div>
+        </div>
+        <div class="dc-info" role="status"></div>
+        <div class="dc-controls"></div>
+      </div>
+      <div class="dc-score"></div>
+    </div>`;
+  const stage=$('.dc-model');
+  const controls=$('.dc-controls');
+  const status=$('.dc-info');
+  const sheet=$('.dc-score');
+  const holds=$('.dc-holds');
+  function title(text) { return wing+'<b>'+text+'</b>'+wing; }
+  function action(id,text,disabled=false) {
+    return `<button class="dc-action" data-do="${id}" ${disabled?'disabled':''}>${text}</button>`;
+  }
+  function chooseMode(next) {
+    cancelAnimationFrame(frame);
+    motion=''; progress=1;
+    wallet.finishCollection();
+    mode=next;
+    root.dataset.mode=mode;
+    $('.dc-welcome').hidden=next!=='menu';
+    $('.dc-table').hidden=next==='menu';
+    if(next==='menu') {
+      root.style.setProperty('--dc-face',host*50+'%');
+      $('.dc-host-label').innerHTML=wing+'主持人　'+hosts[host]+wing;
+      $('.dc-bubble').textContent=greetings[host];
+      $('[data-mode=cup] small').textContent=cup.phase==='covered'?'继续上局 · 等你开盅':'猜大小，亲手揭盅';
+      const {filled}=engine.totals(yacht.sheet);
+      $('[data-mode=yacht] small').textContent=filled<12&&(filled||yacht.rolls)?'继续挑战 · 第 '+(filled+1)+' 轮':'五骰组合，挑战高分';
+      return;
+    }
+    if (model===undefined) {
+      try { model=window.createDiceModel(stage); } catch { model=null; }
+      if(!model) stage.classList.add('dc-fallback');
+    }
+    selected=null;
+    $('.dc-heading').innerHTML=title(next==='cup'?'经典骰宝':'快艇骰子');
+    paint();
+  }
+  function draw() {
+    if(root.hidden||mode==='menu')return;
+    const open=mode==='cup'&&cup.phase==='done';
+    const values=mode==='cup'?cup.values:yacht.values;
+    if(model) return model.paint({values,held:mode==='yacht'?yacht.held:[],motion,t:progress,open});
+    // Software fallback for browsers where WebGL is unavailable.
+    const covered=mode==='cup'&&!open&&(motion!=='lift'||progress<.64);
+    const state=covered?'cup':motion==='roll'?'roll':values.join('');
+    if(stage.dataset.state!==state){
+      stage.dataset.state=state;
+      stage.innerHTML=covered?miniCup:values.map(n=>'<b>'+'⚀⚁⚂⚃⚄⚅'[n-1]+'</b>').join('');
+    }
+    stage.style.transform=motion==='shake'?'translateX('+Math.sin(progress*22)*5+'%)':
+      motion==='lift'&&covered?'translateY('+(-progress*115)+'%)':motion==='roll'?'translateY('+(-Math.abs(Math.sin(progress*10))*12)+'%)':'';
+  }
+  new ResizeObserver(draw).observe(stage);
+  function animate(name,length,finish) {
+    motion=name;progress=0;
+    paint();
+    const start=performance.now();
+    function step(now){
+      progress=reduced.matches?1:Math.min(1,Math.max(0,(now-start)/length));
+      if(progress<1){draw();frame=requestAnimationFrame(step);return;}
+      motion='';
+      finish();
+      paint();
+      if(name==='lift'){
+        const result=engine.sicbo(cup.values,cup.choice,cup.stake);
+        sound.play(result.won?'win':'loss');
+        if(result.won)wallet.collect(result.net,$('.dc-profit'));
+      }
+    }
+    frame=requestAnimationFrame(step);
+  }
+  function paint() {
+    root.dataset.motion=motion;
+    const classic=mode==='cup';
+    holds.hidden=sheet.hidden=classic;
+    $('.dc-lift').hidden=!classic||!!motion||cup.phase!=='covered';
+    if(classic) paintCup();
+    else paintYacht();
+    draw();
+  }
+  function paintCup() {
+    const {choice,stake,phase,values}=cup;
+    const mark=bets[choice]+' · '+fmt(stake)+' 金币';
+    root.dataset.cup=phase;
+    if(motion){
+      status.textContent={shake:'摇盅中…',lift:'开盅！',down:'准备下一局…'}[motion];
+      controls.innerHTML='<div class="dc-ticket">已选　'+mark+'</div>';
+    } else if (phase==='bet') {
+      status.textContent='请选择押注区域和筹码';
+      controls.innerHTML=`<div class="dc-bets">${Object.entries(bets).map(([id,label],i)=>
+        `<button data-bet="${id}" aria-pressed="${choice===id}"><b>${label}</b><span>${['4 – 10 点','三枚同点','11 – 17 点'][i]}<small>${i===1?'1 赔 24':'1 赔 1'}</small></span></button>`).join('')}</div>
+        <div class="dc-wager"><div class="dc-chips">${stakes.map((n,i)=>`<button data-chip="${n}" style="--chip:${['#316fa0','#06876c','#b83232','#73418b','#26253b'][i]}" aria-pressed="${n===stake}">${n}</button>`).join('')}</div>
+        ${wallet.balance>=stake?action('shake','下注 '+fmt(stake)+' · 摇盅'):action('topup','余额不足 · 去充值')}</div>`;
+    } else if (phase==='covered') {
+      status.innerHTML='<span class="dc-ticket">已押　'+mark+'</span>';
+      controls.innerHTML=action('lift','点击开盅')+'<small>也可以直接点击骰盅</small>';
+    } else {
+      const r=engine.sicbo(values,choice,stake);
+      status.innerHTML=`<span>${values.join(' + ')} = ${r.sum} 点　${bets[r.outcome]}</span><strong class="dc-profit ${r.won?'':'loss'}">${r.won?'+':''}${fmt(r.net)} 金币</strong>`;
+      controls.innerHTML='<div class="dc-ticket">本局押'+mark+'</div>'+action('again','再来一局');
+    }
+  }
+  function shake() {
+    if(cup.phase!=='bet'||!wallet.changeCoins(-cup.stake))return;
+    cup.values=engine.roll(3);
+    cup.phase='covered';
+    save();
+    sound.play('diceShake');
+    animate('shake',1230,()=>sound.play('cupDown'));
+  }
+  function lift(){
+    if(cup.phase!=='covered')return;
+    sound.play('cupLift');
+    animate('lift',1120,()=>{
+      const {payout}=engine.sicbo(cup.values,cup.choice,cup.stake);
+      cup.phase='done';
+      if(payout)wallet.changeCoins(payout);
+      save();
+    });
+  }
+
+  function paintYacht(){
+    const {values,rolls,held,sheet:record}=yacht;
+    const {upper,bonus,filled,total}=engine.totals(record);
+    const over=filled===12;
+    const canPick=!!rolls&&!over&&!motion;
+    const canHold=canPick&&rolls<3;
+    const preview=canPick?engine.scores(values):{};
+    const choice=engine.categories.find(c=>c.id===selected);
+    const row=(c,i)=>{
+      const used=Object.hasOwn(record,c.id);
+      const points=used?record[c.id]:preview[c.id];
+      return `<button data-line="${c.id}" class="${used?'dc-used':points?'dc-possible':''}" title="${c.description}"
+        aria-pressed="${selected===c.id}" ${used||!canPick?'disabled':''}>
+        <span>${i<6?'<i>'+'⚀⚁⚂⚃⚄⚅'[i]+'</i>':''}${c.label}</span><b>${points??'—'}</b></button>`;
+    };
+    const rows=engine.categories.map(row);
+    sheet.innerHTML=`<div class="dc-total"><b>计分表</b><span>总分 <strong>${total}</strong></span></div>
+      <div class="dc-lines"><div>${rows.slice(0,6).join('')}</div><div>${rows.slice(6).join('')}</div></div>
+      <div class="dc-bonus"><span>上区 ${upper} / 63</span><span>${bonus?'奖励 +35':'满 63 加 35 分'}</span></div>
+      <div class="dc-progress"><i style="width:${Math.min(100,upper*100/63)}%"></i></div>
+      <div class="dc-legend">金色为可得分　·　白色为已记分</div>`;
+    holds.innerHTML=values.map((v,i)=>`<button data-hold="${i}" aria-pressed="${held[i]}" aria-label="第 ${i+1} 颗，${v} 点，${held[i]?'已保留':'未保留'}" ${!canHold?'disabled':''}><span>${held[i]?'已保留':canHold?'留骰':''}</span></button>`).join('');
+    if(over){
+      status.innerHTML=`<span>挑战完成</span><strong class="dc-profit">${total} 分</strong>`;
+      controls.innerHTML='<small>个人最高 '+best+' 分</small>'+action('restart','再来一局');
+      return;
+    }
+    status.innerHTML=`<span>第 ${filled+1} / 12 轮</span><span>已掷 ${rolls} / 3 次</span>`;
+    let note=rolls===0?'掷出五颗骰子，开始本轮':rolls===3?'已掷三次，请选择计分栏':'点骰子保留，或直接选栏计分';
+    if(choice) note=choice.label+' · '+choice.description;
+    if(motion) note='掷骰中…';
+    const rolling=action('roll',rolls===0?'掷骰子':held.every(Boolean)?'已全部保留':'重掷 '+held.filter(v=>!v).length+' 颗',!!motion||rolls===3||held.every(Boolean));
+    const confirm=choice?action('score','记入'+choice.label+'  '+preview[selected]+' 分'):'';
+    controls.innerHTML=`<small>${note}</small><div class="dc-yacht-actions">${rolls<3?rolling:''}${confirm}</div>`;
+  }
+  function roll(){
+    if(yacht.rolls>=3||yacht.held.every(Boolean)||engine.totals(yacht.sheet).filled===12)return;
+    selected=null;
+    const fresh=engine.roll(5);
+    yacht.values=yacht.values.map((n,i)=>yacht.held[i]?n:fresh[i]);
+    yacht.rolls++;
+    save();
+    sound.play('diceRoll');
+    animate('roll',805,()=>sound.play('land'));
+  }
+  function score(){
+    if(!yacht.rolls||!selected||Object.hasOwn(yacht.sheet,selected))return;
+    yacht.sheet[selected]=engine.scores(yacht.values)[selected];
+    selected=null;
+    const {filled,total}=engine.totals(yacht.sheet);
+    if(filled===12) {
+      best=Math.max(best,total);
+      sound.play('gong');
+    } else {
+      yacht.rolls=0;
+      yacht.held.fill(false);
+      sound.play('credit');
+    }
+    save();paint();
+  }
+  function help(){
+    const classic=mode==='cup';
+    rules.innerHTML=`<div class="panel">
+      <h3 id="dice-rule-title">${classic?'经典骰宝':'快艇骰子'}</h3>
+      ${classic?`
+      <p>选择小、围骰或大，再选筹码，点击「下注 · 摇盅」。骰盅停稳后，亲手点击盅身或开盅按钮揭晓结果。</p>
+      <p>三骰合计 4 至 10 点为小，11 至 17 点为大，押中净赢 1 倍。三颗同点为围骰，大小都输，押中围骰净赢 24 倍。</p>
+      <p>只使用大厅模拟金币。下注后即扣筹码，开盅后结算。中途离开会保留这局。</p>`:`
+      <p>共 12 轮，每轮最多掷 3 次。点击想保留的骰子，再次点击可取消。每次只重掷未保留的骰子。</p>
+      <p>掷过一次就能计分。选一栏查看规则，再确认记分。每栏只能用一次，不符合牌型也可记 0 分。</p>
+      <p>上区按对应点数求和，累计达 63 加 35 分。下区规则如下。</p>
+      ${engine.categories.slice(6).map(c=>'<div><b>'+c.label+'</b>　'+c.description+'</div>').join('')}
+      <p>单人挑战只记分，不扣金币。进度与最高分保存在本机。</p>`}
+      <form method="dialog"><button class="return">知道了</button></form></div>`;
+    rules.showModal();
+  }
+  function close() {
+    cancelAnimationFrame(frame);
+    motion='';
+    wallet.finishCollection();
+    root.hidden=back.hidden=true;
+    lobby.classList.remove('playing','dice-on');
+    document.querySelector('[data-game=dice]').focus({preventScroll:true});
+    sound.play('close');
+  }
+  root.addEventListener('click',e=>{
+    const btn=e.target.closest('button');
+    if(!btn||btn.disabled)return;
+    const data=btn.dataset;
+    if(data.mode){sound.play('select');return chooseMode(data.mode);}
+    if(data.do==='menu'){sound.play('close');return chooseMode('menu');}
+    if(motion)return;
+    if(data.do==='rules')return help();
+    if(mode==='cup'){
+      if(data.do==='shake')return shake();
+      if(data.do==='lift')return lift();
+      if(data.do==='topup')return document.querySelector('.balance').click();
+      if(data.do==='again'&&cup.phase==='done'){
+        wallet.finishCollection();
+        cup.phase='bet';
+        save();
+        return animate('down',510,()=>sound.play('cupDown'));
+      }
+      if(cup.phase!=='bet')return;
+      if(data.bet)cup.choice=data.bet;
+      if(data.chip)cup.stake=Number(data.chip);
+    } else if(mode==='yacht'){
+      if(data.do==='roll')return roll();
+      if(data.do==='score')return score();
+      if(data.do==='restart') yacht=blankYacht();
+      if(data.hold!==undefined){
+        yacht.held[data.hold]=!yacht.held[data.hold];
+        selected=null;
+      }
+      if(data.line)selected=selected===data.line?null:data.line;
+    }
+    sound.play('toggle');
+    save();paint();
+  });
+  document.addEventListener('keydown',e=>{
+    if(root.hidden||e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+    if(mode==='menu') close();
+    else chooseMode('menu');
+  });
+  return {
+    open(){
+      host=host===-1?Math.floor(Math.random()*3):(host+1+Math.floor(Math.random()*2))%3;
+      back.onclick=close;
+      back.hidden=root.hidden=false;
+      lobby.classList.add('playing','dice-on');
+      chooseMode('menu');
+      back.focus({preventScroll:true});
+    },
+    refresh(){if(!root.hidden&&mode==='cup')paintCup();}
+  };
+};

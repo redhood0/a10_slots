@@ -59,6 +59,10 @@
     shuffle: [[170, .017, .09, 0, 105], [195, .019, .1, .245, 115]],
     flip: [[265, .027, .075, .055, 136]],
     land: [[190, .046, .105, 0, 80]],
+    diceShake: [],
+    diceRoll: [],
+    cupLift: [[1175, .034, .31, .145], [2790, .009, .11, .145], [1760, .024, .39, .215]],
+    cupDown: [[163, .081, .19, 0, 88], [398, .045, .11], [903, .024, .065, .004]],
     guard: [[754, .048, .19], [1171, .031, .125], [2140, .016, .09], [760, .019, .16, .018]],
     gong: [[392, .058, 1.1, 0, 451], [396, .032, .89, 0, 456], [685, .031, .61, 0, 788],
            [1055, .021, .48], [1634, .015, .32], [2830, .009, .078]]
@@ -66,8 +70,10 @@
   const cooldown = { chirp: .3, bite: .07, slam: .12, guard: .1, gong: .6 };
   const nextCue = {};
 
-  // Shape one filtered noise burst into the individual strokes of a card or deck.
+  // Shape one filtered noise burst into individual strokes on the table.
   const paper = {
+    cupLift: { from: 540, to: 1820, peak: .047, strokes: [0, .073, .11, .164] },
+    cupDown: { from: 1350, to: 410, peak: .085, strokes: [0, .068] },
     shuffle: { from: 1900, to: 4300, peak: .085, strokes: [0, .05, .093, .13, .163, .192, .219, .244, .27, .303, .35] },
     flip: { from: 4200, to: 1500, peak: .105, strokes: [0, .055, .13] },
     land: { from: 2400, to: 900, peak: .09, strokes: [0, .05] }
@@ -98,6 +104,55 @@
     source.stop(end);
   }
 
+  // Synthesize one contact per surface and vary its pitch and timing for each die.
+  function makeImpact(shaking) {
+    const rate = context.sampleRate;
+    const buffer = context.createBuffer(1, Math.ceil(rate * .073), rate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate;
+      const phase = 2 * Math.PI * t;
+      // Hollow wood or felt-damped tabletop, a hard edge and a brief noisy attack.
+      const body = Math.sin(phase * (shaking ? 475 : 305)) * Math.exp(-95 * t);
+      const click = Math.sin(phase * (shaking ? 1530 : 2280)) + .5 * Math.sin(phase * 3630);
+      const tick = (Math.random() * 2 - 1) * Math.exp(-680 * t);
+      samples[i] = .036 * body + .029 * click * Math.exp(-205 * t) + .052 * tick;
+    }
+    return buffer;
+  }
+  const impacts = {};
+  let diceOutput;
+  function playDice(shaking, now) {
+    const buffer = impacts[shaking] ??= makeImpact(shaking);
+    diceOutput?.disconnect();
+    diceOutput = context.createGain();
+    diceOutput.connect(context.destination);
+    function impact(time, strength, pitch) {
+      const source = context.createBufferSource();
+      const level = context.createGain();
+      source.buffer = buffer;
+      source.playbackRate.value = pitch * (.94 + Math.random() * .12);
+      level.gain.value = strength;
+      source.connect(level).connect(diceOutput);
+      source.start(now + time + Math.random() * .008);
+    }
+    for (let die = 0; die < 3; die++) {
+      const pitch = .9 + die * .1;
+      if (shaking) {
+        // The dice strike opposite walls on each change of direction.
+        [0, .203, .45, .75].forEach((time, stroke) => {
+          impact(time + die * .019, 1 - stroke * .06, pitch);
+          impact(time + .095 + stroke * .034 + die * .024, .72 - stroke * .05, pitch);
+        });
+      } else {
+        // Each die slows and settles at a slightly different time.
+        [0, .085, .148, .205, .279, .38, .52].forEach((time, bounce) => {
+          impact(die * .032 + time * (1 + die * .09), 1 - bounce * .135, pitch);
+        });
+      }
+    }
+  }
+
   // Qvantor, Coin Shower (CC0) https://freesound.org/people/Qvantor/sounds/878613/
   const payout = document.querySelector('#payout');
   payout.volume = .48;
@@ -125,6 +180,7 @@
         nextCue[name] = now + cooldown[name];
       }
       if (paper[name]) playPaper(paper[name], now);
+      if (name === 'diceShake' || name === 'diceRoll') playDice(name === 'diceShake', now);
       for (const [hz, peak, decay, delay = 0, target] of cues[name]) {
         const start = now + delay;
         const voice = context.createOscillator();
@@ -150,7 +206,10 @@
     play,
     setEnabled(value) {
       enabled = Boolean(value);
-      if (!enabled) payout.pause();
+      if (!enabled) {
+        payout.pause();
+        diceOutput?.disconnect();
+      }
       try {
         window.localStorage.setItem(key, enabled ? 'on' : 'off');
       } catch {

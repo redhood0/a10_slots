@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#210a0a">
+  <title>夜上海 · 游戏大厅</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="assets/lounge-cartoon.png" as="image">
+  <link rel="preload" href="assets/games.png" as="image">
+  <link rel="stylesheet" href="lobby.css">
+  <link rel="stylesheet" href="crickets.css">
+  <link rel="stylesheet" href="four.css">
+  <script defer src="sound.js"></script>
+  <script defer src="blackjack.js"></script>
+  <script defer src="four-engine.js"></script>
+  <script defer src="four-opening.js"></script>
+  <script defer src="four.js"></script>
+  <script defer src="cricket-art.js"></script>
+  <script defer src="cricket-engine.js"></script>
+  <script defer src="crickets.js"></script>
+  <script defer src="lobby.js"></script>
+</head>
+<body>
+  <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <filter id="cutout" color-interpolation-filters="sRGB">
+        <feComponentTransfer>
+          <feFuncA type="linear" slope="4.2" intercept="-2.92"/>
+        </feComponentTransfer>
+      </filter>
+      <linearGradient id="metal" x2="0" y2="1">
+        <stop stop-color="#ffdf8b"/><stop offset=".33" stop-color="#fff6ce"/>
+        <stop offset=".78" stop-color="#e8a34e"/><stop offset="1" stop-color="#ffe89b"/>
+      </linearGradient>
+      <symbol id="corner" viewBox="0 0 60 60">
+        <g stroke="currentColor" fill="none">
+          <path d="M1 60V22L22 1H60 M7 43V24L24 7H43" stroke-width="1.5"/>
+          <path d="M15 3H3V15ZM17 17l-3 8 8-5 3-6z" fill="currentColor"/>
+        </g>
+      </symbol>
+      <symbol id="wing" viewBox="0 0 180 32">
+        <path fill="url(#metal)" d="M0 16 141 14 149 16 141 18ZM43 10l81-3 13 4ZM43 22l81 3 13-4ZM147 16l8-5 8 5-8 5zm16 0 9-10 8 10-8 10z"/>
+      </symbol>
+      <symbol id="fan" viewBox="0 0 110 44">
+        <g fill="url(#metal)">
+          <path d="M55 41 49 7 55 0 61 7ZM51 40 34 14 44 8ZM59 40 76 14 66 8ZM45 38 18 23 30 17ZM65 38 92 23 80 17ZM38 39 0 35 13 27ZM72 39 110 35 97 27Z"/>
+        </g>
+      </symbol>
+      <symbol id="spark" viewBox="0 0 30 30">
+        <path fill="#fff6c2" d="M15 0C16 13 17 14 30 15 17 16 16 17 15 30 14 17 13 16 0 15 13 14 14 13 15 0Z"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main class="lobby">
+    <div class="scene" aria-hidden="true"></div>
+    <header>
+      <div class="player">
+        <button id="leave-table" class="tool" aria-label="返回大厅" title="返回大厅，保留本局" hidden>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14 6 4 16l10 10M5 16h22"/></svg>
+        </button>
+        <div class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="32" fill="#173437"/>
+            <circle cx="32" cy="32" r="27" fill="#e8a14c"/>
+            <circle cx="32" cy="32" r="24" fill="#ffda89"/>
+            <path fill="#261720" d="m1 65 8-12 16-7 1-6q-5-4-6-14h24l-1 4 3 6-3 1-2 7-6 1v3l15 3 12 14Z"/>
+            <path fill="#fff2bc" d="m24 43 10 10-5 2 8 9h-4zm11 4 4 3 2 7-4-4-3 1z"/>
+            <path fill="#533438" d="m10 54 11-7 8 15-11-6 3-2zm32-5 11 4-3 2 6 1-11 6z"/>
+            <path fill="#27131c" d="m16 26 4-14c1-4 6-5 12-3 8 2 10-1 12 5l2 8q17 0 10 5c-14 6-35 7-48 5q-9-2 8-6"/>
+            <path fill="#ac3924" d="M17 23q14 2 28-4l1 4q-12 6-30 4Z"/>
+          </svg>
+        </div>
+        <div class="identity"><b>游客</b><small>ID 10001</small></div>
+        <button class="balance" aria-haspopup="dialog" aria-controls="recharge" title="模拟充值金币">
+          <svg class="coin-icon" viewBox="0 0 48 48" aria-hidden="true">
+            <defs><linearGradient id="coin" x2=".6" y2=".95">
+              <stop stop-color="#fa8409"/><stop offset=".35" stop-color="#ffff90"/><stop offset=".62" stop-color="#ffb10c"/><stop offset="1" stop-color="#e36805"/>
+            </linearGradient></defs>
+            <g id="gold-coin" transform="rotate(-18 24 24)">
+              <circle cx="23" cy="25" r="21" fill="#b85409" stroke="#ffbd1e" stroke-width="2"/>
+              <circle cx="25" cy="23" r="20" fill="url(#coin)" stroke="#fff184" stroke-width="2"/>
+              <circle cx="25" cy="23" r="15" fill="url(#coin)" stroke="#db7407" stroke-width="1.7"/>
+              <path d="M25 9q0 7-10 16-1 6 8 4l-2 5h8l-2-5q10 2 8-5Z" fill="#d66b05" stroke="#ffef6b"/>
+            </g>
+          </svg>
+          <span id="coins"></span>
+          <svg class="plus" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M16 7v18M7 16h18" fill="none" stroke="url(#metal)" stroke-linecap="round" stroke-width="4.5"/>
+          </svg>
+        </button>
+      </div>
+      <div class="tools">
+        <button id="music" class="tool" aria-label="背景音乐" aria-pressed="true">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M11 23V8l15-4v15M11 13l15-4"/>
+            <g fill="url(#metal)" stroke="none">
+              <ellipse cx="7" cy="24" rx="5.3" ry="4"/>
+              <ellipse cx="22" cy="20" rx="5.3" ry="4"/>
+            </g>
+            <path class="off" d="M3 3l26 26"/>
+          </svg>
+        </button>
+        <button id="sound" class="tool" aria-label="音效" aria-pressed="true">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M3 12h6l8-7v22l-8-7H3Z" fill="url(#metal)" stroke-width="1"/>
+            <path class="on" d="M21 11q5 5 0 10m4-14q9 9 0 18"/>
+            <path class="off" d="m22 13 7 7m0-7-7 7"/>
+          </svg>
+        </button>
+        <button id="fullscreen" class="tool" aria-label="全屏" aria-pressed="false" title="进入全屏">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path class="off" d="M5 13V5h8m6 0h8v8m0 6v8h-8m-6 0H5v-8"/>
+            <path class="on" d="M12 5v7H5m22 0h-7V5m0 22v-7h7M5 20h7v7"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <h1 class="brand">
+      <span class="calligraphy"><b>夜</b><b>上</b><b>海</b><small>棋牌</small></span>
+      <span class="english" lang="en"><svg><use href="#wing"/></svg>SHANGHAI NIGHTS<svg><use href="#wing"/></svg></span>
+    </h1>
+    <section class="selection" aria-labelledby="heading">
+      <h2 id="heading"><svg><use href="#wing"/></svg><span>游戏大厅</span><svg><use href="#wing"/></svg></h2>
+      <div class="games"></div>
+      <div class="flourish" aria-hidden="true"><svg><use href="#fan"/></svg></div>
+    </section>
+    <section id="blackjack" aria-label="21点单人对战" hidden>
+      <div class="felt">
+        <div class="pk-title"><svg><use href="#wing"/></svg>21点 · PK<svg><use href="#wing"/></svg></div>
+        <div id="dealer-row"></div>
+        <div class="pk-status" role="status"></div>
+        <div id="hands"></div>
+        <div class="pk-controls"></div>
+      </div>
+      <button class="pk-help">玩法规则</button>
+    </section>
+    <section id="four" aria-label="21点四人场" hidden></section>
+    <section id="crickets" aria-label="斗蛐蛐" hidden></section>
+    <div class="notice" role="status"></div>
+  </main>
+  <audio id="payout" src="assets/coin-shower.mp3" preload="auto"></audio>
+  <audio id="theme" src="assets/neon-stroll.mp3" loop preload="auto"></audio>
+  <template id="game-template">
+    <button class="game" aria-haspopup="dialog">
+      <span class="enamel" aria-hidden="true">
+        <svg class="corner tl"><use href="#corner"/></svg><svg class="corner tr"><use href="#corner"/></svg>
+        <svg class="corner bl"><use href="#corner"/></svg><svg class="corner br"><use href="#corner"/></svg>
+      </span>
+      <span class="prop" aria-hidden="true"></span>
+      <span class="caption"><span></span></span>
+      <svg class="glint" aria-hidden="true"><use href="#spark"/></svg>
+    </button>
+  </template>
+  <dialog id="pk-rules" aria-labelledby="rules-title">
+    <div class="panel">
+      <h3 id="rules-title">21点 · 玩法规则</h3>
+      <p>每局用一副新洗的 52 张牌。A 算 1 或 11 点，J、Q、K 算 10 点。比荷官更接近 21 点就赢，超过 21 点立即输。</p>
+      <p>要牌再拿一张，停牌结束该手。荷官不足 17 点必须补牌，软 17 也停牌。普通胜局净赢 1 倍，平局退回下注。起手 A 配 10 点牌为黑杰克，优先于普通 21 点，净赢 1.5 倍。</p>
+      <p>前两张可加倍，再拿一张即停牌。同点数可追加等额下注分为两手，限分一次。分 A 每手只补一张。分牌后 21 点算普通胜局。</p>
+      <p>荷官明牌为 A 可买保险，花费原注一半。荷官有黑杰克时保险净赢 2 倍，否则输掉保险。只使用模拟金币。返回大厅后可继续本局。</p>
+      <form method="dialog"><button class="return">知道了</button></form>
+    </div>
+  </dialog>
+  <dialog id="cricket-rules" aria-labelledby="cricket-rules-title"></dialog>
+  <dialog id="four-rules" aria-labelledby="four-title">
+    <div class="panel">
+      <h3 id="four-title">21点 · 四人场</h3>
+      <p>你坐在下方，与三名电脑对手比点数。四人上限都是 21 点，达到 21 点自动停牌，超过即爆牌。</p>
+      <p>每人各有 10 张牌，从 1 到 10 点各一张。A 算 1 点，10、J、Q、K 都算 10 点。随机选出起始玩家，顺时针各发一张。之后每回合同时决定抽牌或停牌，超时自动停牌。</p>
+      <p>点击任意牌堆，查看该座位的剩余牌和手牌。查看时倒计时暂停。牌库按花色和点数排列，抽牌顺序保密。</p>
+      <p>未爆牌者按点数从高到低排名，同分并列，爆牌者排在最后。按名次获得 6、5、4、3 枚大厅模拟金币。</p>
+      <form method="dialog"><button class="return">继续游戏</button></form>
+    </div>
+  </dialog>
+  <dialog id="game-dialog" aria-labelledby="game-name" aria-describedby="message">
+    <div class="panel">
+      <div class="prop" aria-hidden="true"></div>
+      <h3 id="game-name"></h3>
+      <p id="message">玩法开发中，敬请期待</p>
+      <form method="dialog"><button class="return" autofocus>返回大厅</button></form>
+    </div>
+  </dialog>
+  <dialog id="recharge" aria-labelledby="recharge-title" aria-describedby="recharge-info">
+    <div class="shop">
+      <button class="tool dismiss" aria-label="关闭充值" autofocus>
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7l18 18M25 7 7 25"/></svg>
+      </button>
+      <h2 id="recharge-title"><svg aria-hidden="true"><use href="#wing"/></svg><span>金币充值</span><svg aria-hidden="true"><use href="#wing"/></svg></h2>
+      <div class="wallet">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#gold-coin"/></svg>
+        当前余额 <strong id="shop-coins"></strong>
+      </div>
+      <div class="packs"></div>
+      <p id="recharge-info">模拟充值，点击档位立即到账，不会扣款</p>
+      <div class="receipt" role="status"></div>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,101 @@
+#paigow {
+  position:absolute; inset:0; overflow:hidden; isolation:isolate;
+  font:600 min(1.58cqw,2.82cqh) var(--digits); color:#fff1cb;
+  background:linear-gradient(180deg,#12030796,transparent 28%,#22050970),
+    url("assets/lounge-cartoon.png") right center / max(175cqw,220cqh) auto;
+}
+.pg-on header { font-size:min(1.5cqw,2.8cqh) }
+.pg-on .balance { position:relative; left:auto; margin-left:1.5em }
+.pg-host {
+  position:absolute; left:18%; bottom:0; width:51%; height:92%;
+  transform:translateX(-50%); background:url("assets/paigow-dealer.png") center top/cover no-repeat;
+}
+.pg-host::after { content:""; position:absolute; inset:75% 0 0; background:linear-gradient(transparent,#130609aa) }
+.pg-title {
+  position:absolute; left:66%; top:7%; transform:translate(-50%,-50%);
+  display:flex; align-items:center; gap:.45em; white-space:nowrap;
+  font:normal 2.35em var(--brush); color:#ffe3a5; text-shadow:0 .08em .2em #210408;
+}
+.pg-title svg { width:2em; height:.55em }
+.pg-title svg:last-child { transform:scaleX(-1) }
+.pg-felt {
+  position:absolute; inset:16% 3% 4% 35%;
+  border-radius:4.5em 1.8em; border:.13em solid #d8a759;
+  box-shadow:0 0 0 .24em #501b0e,0 0 0 .36em #a45e29,0 0 0 .44em #ffdb8c,
+    0 .6em 2em #130306, inset 0 0 0 .35em #051f20,inset 0 0 0 .4em #edc37799,inset 0 0 3em #001516;
+  background:repeating-linear-gradient(55deg,#ffefc708 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(-55deg,#0001 0 1px,transparent 1px 4px),
+    radial-gradient(ellipse at top,#146456,#034039 55%,#012322);
+  padding:1.05em 1.6em .65em;
+  display:grid; grid-template-rows:34% 12% 34% 20%; text-align:center;
+}
+.pg-bank,.pg-player,.pg-actions,.pg-status,.pg-pair>div { display:flex; align-items:center; justify-content:center }
+.pg-bank,.pg-player { position:relative; gap:4%; --tile:min(5.7cqw,9.25cqh) }
+.pg-seat {
+  position:absolute; left:4%; padding:.56em .38em; letter-spacing:.18em;
+  writing-mode:vertical-rl; font:bold 1em var(--title); color:#ffdea1;
+  background:linear-gradient(#a03a24,#74151b); border:1px solid #efa653; border-radius:.35em;
+}
+.pg-player .pg-seat { background:linear-gradient(#17645c,#022d30) }
+.pg-pair { display:grid; gap:.55em; width:33%; justify-items:center }
+.pg-pair>div { gap:.45em }
+.pg-pair>span { font-size:.89em; white-space:nowrap; color:#ffe6ad }
+.pg-pair em { font:600 .95em var(--digits); padding:.14em .35em; margin-left:.5em; border-radius:.28em }
+.pg-pair .won { color:#51210a; background:#ffda79 }
+.pg-pair .lost { color:#ffc0aa; background:#731e1d }
+.pg-tile {
+  display:grid; flex:none; width:var(--tile); aspect-ratio:.54; position:relative;
+  border-radius:10% / 6%; padding:.12em; border:1px solid #746055;
+  background:linear-gradient(120deg,#413738,#101114 60%,#292424);
+  box-shadow:inset 0 1px 2px #ffefd475,0 .18em #090707,0 .29em #51372a,0 .4em .5em #001812b3;
+}
+.pg-tile svg { width:100%; height:100%; min-height:0; filter:drop-shadow(0 1px 1px black) }
+.pg-tile svg+svg { border-top:1px solid #ffe9cb40 }
+.pg-back {
+  place-items:center; background:repeating-linear-gradient(45deg,#edc08611 0 1px,transparent 1px .38em),
+    repeating-linear-gradient(-45deg,#edc08611 0 1px,transparent 1px .38em),#63141b;
+  outline:1px solid #db974d; outline-offset:-.27em;
+}
+.pg-back i { border:1px solid #e6b46e; border-radius:50%; color:#ffdb91; padding:.07em .18em; font:1.32em var(--brush) }
+button.pg-tile:hover,button.pg-tile[aria-pressed=true] { outline:.13em solid #ffda76; translate:0 -.24em }
+button.pg-tile[aria-pressed=true] { box-shadow:0 0 .9em #ffc057 }
+.pg-status {
+  gap:1em; align-self:center; min-height:2.45em; font-size:1.03em; text-shadow:0 .1em .3em #090807;
+  background:linear-gradient(90deg,transparent,#001a1ddd 21% 79%,transparent);
+  border-block:1px solid; border-image:linear-gradient(90deg,transparent,#daac64,transparent) 1;
+}
+.pg-status::before,.pg-status::after { content:'◆'; color:#dcac60; font-size:.65em }
+.pg-profit { color:#ffda77 }
+.pg-betting { display:grid; gap:1.2em; color:#f9dfad }
+.pg-betting .pk-chips { gap:1.12em; font-size:.92em }
+.pg-actions { gap:1em }
+.pg-help {
+  position:absolute; left:3%; bottom:5%; padding:.65em 1.15em; font-size:.9em;
+  color:#ffe3a4; background:#180e0add; border:1px solid #dbad68; border-radius:2em;
+}
+#paigow button:hover { filter:brightness(1.15) }
+.pg-rules { max-height:90dvh; overflow:auto; background:radial-gradient(ellipse at top,#16554f,#042521) }
+.pg-rules .panel { width:min(35em,89vw); padding:1.3em }
+.pg-rules p { text-align:left; line-height:1.6; margin:.7em 0; letter-spacing:0 }
+.pg-rules h3 { font-size:1.38em }
+.pg-guide { display:grid; grid-template-columns:repeat(4,1fr); gap:1em .2em; margin:1em 0; --tile:min(2.6em,8vw) }
+.pg-guide>div { display:grid; grid-template-columns:auto auto; gap:.5em .18em; justify-content:center }
+.pg-guide small { grid-column:span 2 }
+@media (max-aspect-ratio:6/5) {
+  #paigow { font-size:min(3.8cqw,2.36cqh) }
+  .pg-on header { font-size:min(3.25cqw,2.42cqh) }
+  .pg-host { left:25%; width:min(52%,35cqh); height:42%; top:8% }
+  .pg-title { top:17%; left:71%; font-size:1.8em; gap:.2em }
+  .pg-title svg { width:1.35em }
+  .pg-help { left:71%; transform:translateX(-50%); bottom:auto; top:22%; white-space:nowrap }
+  .pg-felt { inset:32% 3% 2.5%; padding:.72em .45em; border-radius:2em }
+  .pg-bank,.pg-player { --tile:min(11cqw,7.35cqh); gap:5%; padding-left:6% }
+  .pg-seat { left:2%; font-size:.87em }
+  .pg-pair { width:42%; gap:.48em }
+  .pg-pair>span { font-size:.82em }
+  .pg-betting .pk-chips { font-size:.88em; gap:.7em }
+  .pg-betting .pk-chips button { width:4em }
+  .pg-actions { gap:.52em }
+  .pg-actions .pk-action { padding:.68em 1em; font-size:.95em }
+  .pg-status { gap:.58em; font-size:.9em }
+}

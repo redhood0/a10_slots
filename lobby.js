@@ -6,7 +6,7 @@
     { id: 'blackjack-pk', name: '21点（PK）', theme: 'sapphire', sprite: [0, 0], create: window.createBlackjack },
     { id: 'blackjack-four', name: '21点（4人场）', theme: 'jade', sprite: [1, 0], create: window.createFour },
     { id: 'dice', name: '掷骰子', theme: 'ruby', sprite: [2, 0], create: window.createDice },
-    { id: 'paigow', name: '牌九', theme: 'ink', sprite: [0, 1] },
+    { id: 'paigow', name: '牌九', theme: 'ink', sprite: [0, 1], create: window.createPaiGow },
     { id: 'yezi', name: '叶子牌', theme: 'amber', sprite: [1, 1] },
     { id: 'crickets', name: '斗蛐蛐', theme: 'amethyst', sprite: [2, 1], create: window.createCrickets }
   ];

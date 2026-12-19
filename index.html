@@ -171,7 +171,13 @@
         <div class="pk-top"></div>
         <span class="score"></span>
       </div>
-      <div class="pk-skills" aria-label="角色技能"></div>
+      <div class="pk-skill-dock">
+        <button class="pk-skill-toggle" aria-expanded="false" aria-controls="pk-skills">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M13 3Q15 15 25 17Q15 19 13 31Q11 19 1 17Q11 15 13 3M25 0Q26 7 32 8Q26 9 25 16Q24 9 18 8Q24 7 25 0"/></svg>
+          技能
+        </button>
+        <div id="pk-skills" class="pk-skills" aria-label="角色技能" hidden></div>
+      </div>
       <button class="pk-help">玩法规则</button>
     </section>
     <section id="four" aria-label="21点四人场" hidden></section>
@@ -205,7 +211,7 @@
     <div class="panel">
       <h3 id="rules-title">21点 · 玩法规则</h3>
       <p>每局用一副新洗的 52 张牌。A 算 1 或 11 点，J、Q、K 算 10 点。未爆牌时点数大的一方获胜，默认上限为 21 点。</p>
-      <p>轮到你操作时可使用技能，每种每局限一次，费用计入最终净输赢。天眼查看下一张牌。VIP 特权将你本局所有手牌的上限提高到 26 点，荷官仍为 21 点。变牌从牌堆顶三张中选一张替换，另两张弃置，换出的 21 点不算黑杰克。</p>
+      <p>轮到你操作时可使用技能，每种每局限一次。金币在使用时扣除，不影响牌局胜负。天眼查看下一张牌。VIP 特权将你本局所有手牌的上限提高到 26 点，荷官仍为 21 点。变牌从牌堆顶三张中选一张替换，另两张弃置，换出的 21 点不算黑杰克。</p>
       <p>要牌再拿一张，停牌结束该手。荷官不足 17 点必须补牌，软 17 也停牌。普通胜局净赢 1 倍，平局退回下注。起手 A 配 10 点牌为黑杰克，优先于普通 21 点，净赢 1.5 倍。</p>
       <p>前两张可加倍，再拿一张即停牌。同点数可追加等额下注分为两手，限分一次。分 A 每手只补一张。分牌后 21 点算普通胜局。</p>
       <p>荷官明牌为 A 可买保险，花费原注一半。荷官有黑杰克时保险净赢 2 倍，否则输掉保险。只使用模拟金币。返回大厅后可继续本局。</p>

@@ -76,7 +76,7 @@ window.createBlackjack = function (wallet) {
     const house = score(r.dealer);
     const houseBJ = house === 21 && r.dealer.length === 2;
     let returned = houseBJ ? 3 * r.insurance : 0;
-    let cost = r.insurance + (r.fees || 0);
+    let cost = r.insurance;
     for (const hand of r.hands) {
       const points = playerScore(hand.cards);
       let rate;
@@ -204,21 +204,35 @@ window.createBlackjack = function (wallet) {
   }
 
   const skills = {
-    eye: { name:'天眼', fee:10, text:'看清牌堆顶的下一张牌，再决定要牌还是停牌。牌被取走前持续可见。' },
-    vip: { name:'VIP特权', fee:50, text:'本局你的爆牌上限提高到 26 点，分牌后两手都生效。荷官上限仍为 21 点。' },
-    swap: { name:'变牌', fee:30, text:'先选一张当前手牌。付费后必须从牌堆顶三张中选一张替换，其余两张弃置。' }
+    eye: { name:'天眼', fee:10, text:'看清下一张牌，再决定要牌还是停牌。' },
+    vip: { name:'VIP 特权', fee:50, text:'本局你的点数上限从 21 点升至 26 点，分牌后两手都生效。' },
+    swap: { name:'变牌', fee:30, text:'选定一张手牌，付费后从牌堆顶的三张牌中选一张替换，其余两张弃置。' }
   };
   const skillDialog = $('#pk-skill');
+  const skillMenu = $('#pk-skills');
+  const skillToggle = $('.pk-skill-toggle');
+  function setSkillsOpen(open) {
+    skillMenu.hidden = !open;
+    skillToggle.setAttribute('aria-expanded', String(open));
+  }
+  skillToggle.onclick = () => setSkillsOpen(skillMenu.hidden);
+  document.addEventListener('pointerdown', e => {
+    if (!skillMenu.hidden && !e.target.closest('.pk-skill-dock')) setSkillsOpen(false);
+  });
+  $('.pk-skill-dock').addEventListener('focusout', e => {
+    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setSkillsOpen(false);
+  });
   const icon = id => '<svg aria-hidden="true"><use href="#pk-' + id + '"/></svg>';
   const revealed = r => r?.eye && r.seen === r.deck.at(-1);
   function renderSkills(r) {
     $('.pk-top').innerHTML = revealed(r) ? card(r.seen) : card(null);
     $('.pk-shoe .score').innerHTML = icon(revealed(r) ? 'eye' : 'deck') + (r?.deck.length ?? 52) + ' 张';
-    $('.pk-skills').innerHTML = Object.entries(skills).map(([id, skill]) => {
+    skillMenu.innerHTML = Object.entries(skills).map(([id, skill]) => {
       const active = (id === 'vip' && r?.vip) || (id === 'eye' && revealed(r));
       const price = active ? '已启用' : r?.[id] ? '已使用' : skill.fee + ' 金币';
-      return '<button data-skill="' + id + '" class="' + (active ? 'active' : '') + '">' +
-        icon(id) + '<span>' + skill.name + '</span><small>' + price + '</small></button>';
+      return `<button data-skill="${id}" aria-describedby="pk-tip-${id}" class="${active ? 'active' : ''}">
+        ${icon(id)}<span>${skill.name}</span><small>${price}</small>
+        <span class="pk-tip" role="tooltip" id="pk-tip-${id}">${skill.text}</span></button>`;
     }).join('');
   }
 
@@ -262,7 +276,6 @@ window.createBlackjack = function (wallet) {
       if (e.target.dataset.act === 'cancel') return skillDialog.close();
       if (e.target.dataset.act !== 'use' || reason || r[id] || r.phase !== 'play') return;
       if (!wallet.changeCoins(-skill.fee)) return showSkill(id);
-      r.fees = (r.fees || 0) + skill.fee;
       r[id] = true;
       if (id === 'eye') r.seen = r.deck.at(-1);
       if (id === 'swap') r.pendingSwap = { index:selected, cards:r.deck.splice(-3).reverse() };
@@ -275,9 +288,12 @@ window.createBlackjack = function (wallet) {
     if (!skillDialog.open) skillDialog.showModal();
   }
   skillDialog.oncancel = e => { if (round?.pendingSwap) e.preventDefault(); };
-  $('.pk-skills').onclick = e => {
+  skillMenu.onclick = e => {
     const button = e.target.closest('[data-skill]');
-    if (button) showSkill(button.dataset.skill);
+    if (!button) return;
+    setSkillsOpen(false);
+    skillToggle.focus({ preventScroll:true });
+    showSkill(button.dataset.skill);
   };
 
   function render() {
@@ -318,7 +334,7 @@ window.createBlackjack = function (wallet) {
       status.textContent = '荷官开牌';
       controls.innerHTML = '';
     } else {
-      status.textContent = result(r) + (r.fees ? ' · 技能费 ' + r.fees : '');
+      status.textContent = result(r);
       const prize = document.createElement('span');
       prize.className = 'pk-prize';
       prize.textContent = r.net ? signed(r.net) + ' 金币' : '不输不赢';
@@ -350,6 +366,7 @@ window.createBlackjack = function (wallet) {
   });
   $('.pk-help').onclick = () => $('#pk-rules').showModal();
   function close() {
+    setSkillsOpen(false);
     speak();
     clearTimeout(timeout);
     wallet.finishCollection();
@@ -359,7 +376,12 @@ window.createBlackjack = function (wallet) {
     audio.play('close');
   }
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !table.hidden && !$('dialog[open]')) close();
+    if (e.key !== 'Escape' || table.hidden || $('dialog[open]')) return;
+    if (skillMenu.hidden) close();
+    else {
+      setSkillsOpen(false);
+      skillToggle.focus({ preventScroll:true });
+    }
   });
   return {
     open() {

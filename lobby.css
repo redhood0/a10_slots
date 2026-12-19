@@ -22,7 +22,10 @@ svg { display: block; pointer-events: none }
 }
 .scene, .scene::after { position: absolute; inset: 0; z-index: -1 }
 .scene {
-  background: url("assets/lounge-cartoon.png") 19% 0 / cover no-repeat;
+  background: 19% 0 / cover no-repeat;
+}
+.scene, .dc-host {
+  background-image: url("assets/lounge-cartoon.png");
 }
 .scene::after {
   content: "";

@@ -8,8 +8,6 @@ window.createDice = function (wallet) {
   const engine=window.DiceEngine;
   const sound=window.lobbySound;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const hosts=['沈青禾','陆景川','苏曼红'];
-  const greetings=['好久不见，今晚想玩哪一种？','请入座。今晚想试试哪种玩法？','来得正好！想玩哪一种骰子？'];
   const stakes=[10,50,100,500,1000];
   const bets={small:'小',triple:'围骰',big:'大'};
   const fmt=n=>n.toLocaleString('zh-CN');
@@ -17,7 +15,7 @@ window.createDice = function (wallet) {
   const $=selector=>root.querySelector(selector);
   const blankCup=()=>({phase:'bet',choice:'big',stake:100,values:[1,2,3]});
   const blankYacht=()=>({sheet:{},rolls:0,values:[1,2,3,4,5],held:Array(5).fill(false)});
-  let cup=blankCup(), yacht=blankYacht(), best=0, selected=null, host=-1;
+  let cup=blankCup(), yacht=blankYacht(), best=0, selected=null;
   let mode='menu', model, frame, motion='', progress=1;
   const valid=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isInteger(x)&&x>=1&&x<=6);
   try {
@@ -48,10 +46,10 @@ window.createDice = function (wallet) {
   root.innerHTML=`
     <div class="dc-welcome">
       <div class="dc-host"></div>
-      <div class="dc-host-label"></div>
+      <div class="dc-host-label">${wing}主持人　沈青禾${wing}</div>
       <div class="dc-invitation">
         <div class="dc-title">${wing} 骰子厅 ${wing}</div>
-        <div class="dc-bubble"></div>
+        <div class="dc-bubble">来得正好！今晚想玩哪一种？</div>
         <button class="dc-mode" data-mode="cup">${miniCup}<span><b>经典骰宝</b><small></small></span><i>›</i></button>
         <button class="dc-mode" data-mode="yacht">${boat}<span><b>快艇骰子</b><small></small></span><i>›</i></button>
       </div>
@@ -88,9 +86,6 @@ window.createDice = function (wallet) {
     $('.dc-welcome').hidden=next!=='menu';
     $('.dc-table').hidden=next==='menu';
     if(next==='menu') {
-      root.style.setProperty('--dc-face',host*50+'%');
-      $('.dc-host-label').innerHTML=wing+'主持人　'+hosts[host]+wing;
-      $('.dc-bubble').textContent=greetings[host];
       $('[data-mode=cup] small').textContent=cup.phase==='covered'?'继续上局 · 等你开盅':'猜大小，亲手揭盅';
       const {filled}=engine.totals(yacht.sheet);
       $('[data-mode=yacht] small').textContent=filled<12&&(filled||yacht.rolls)?'继续挑战 · 第 '+(filled+1)+' 轮':'五骰组合，挑战高分';
@@ -314,7 +309,6 @@ window.createDice = function (wallet) {
   });
   return {
     open(){
-      host=host===-1?Math.floor(Math.random()*3):(host+1+Math.floor(Math.random()*2))%3;
       back.onclick=close;
       back.hidden=root.hidden=false;
       lobby.classList.add('playing','dice-on');

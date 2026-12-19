@@ -234,19 +234,45 @@
 @media (prefers-reduced-motion:reduce) {
   #dice * { animation:none!important; transition:none!important }
 }
-/* Keep the dealer outside the interactive dice canvas. */
-.dc-heading::before {
-  content:""; flex:none; width:1.38em; aspect-ratio:1; pointer-events:none;
-  background:#522119 url("assets/dice-dealer.png") 37% top / 182% auto no-repeat;
+/* The lounge and dealer sit behind the raised rail. */
+.dc-dealer, #dice[data-mode=yacht] .dc-heading::before {
+  background-image:url("assets/dice-dealer.png");
+  pointer-events:none;
+}
+#dice[data-mode=yacht] .dc-heading::before {
+  content:""; flex:none; width:1.38em; aspect-ratio:1;
+  background-color:#522119; background-position:37% top; background-size:182% auto;
   border:.045em solid #efc275; border-radius:50%; box-shadow:0 .06em .2em #001b18;
 }
-.dc-heading svg:first-child { display:none }
-@media (aspect-ratio > 6/5) {
-  #dice[data-mode=cup] .dc-heading svg:first-child { display:block }
-  #dice[data-mode=cup] .dc-heading::before {
-    position:absolute; left:-12%; top:20%; width:min(35%,43cqh);
-    background-color:transparent; background-size:contain; background-position:center;
-    border:0; border-radius:0; box-shadow:none;
-    mask-image:linear-gradient(black 72%,transparent 100%);
-  }
+#dice[data-mode=yacht] .dc-heading svg:first-child { display:none }
+#dice[data-mode=cup] .dc-table {
+  --rail:38%;
+  background:#240e0d;
+}
+#dice[data-mode=cup] .dc-table::before {
+  inset:-2% -2% 50%; z-index:-3; opacity:.8;
+  background-position:right 39%; background-size:max(168%,170cqh) auto;
+  filter:blur(.22em) brightness(.72);
+}
+#dice[data-mode=cup] .dc-dealer {
+  position:absolute; z-index:-2; left:30%; top:3%; translate:-50% 0;
+  height:48%; aspect-ratio:1; background-position:center top; background-size:contain; background-repeat:no-repeat;
+}
+#dice[data-mode=cup] .dc-table::after {
+  inset:var(--rail) -9% -6%; border-radius:50% 50% 20% 20% / 23% 23% 15% 15%;
+  border:.7em solid #461b11;
+  background:repeating-linear-gradient(58deg,#d5ffe709 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(-58deg,#0002 0 1px,transparent 1px 4px),
+    radial-gradient(ellipse at 50% 30%,#116953,#053b32 54%,#011613 90%);
+  box-shadow:0 -2px #efbd73,0 -.36em #6b3018,0 -.45em #bd8546,0 -1em 2em #16060080,
+    inset 0 0 0 .13em #f1ca87,inset 0 0 0 .5em #301307,inset 0 0 0 .6em #b98446,inset 0 1em 2em #001712c9;
+}
+#dice[data-mode=cup] .dc-stage { margin-top:12cqh }
+@media (max-aspect-ratio:6/5) {
+  #dice[data-mode=cup] .dc-table { --rail:35% }
+  #dice[data-mode=cup] .dc-dealer { left:50%; top:16%; height:27% }
+  #dice[data-mode=cup] .dc-stage { margin-top:21cqh }
+}
+@media (6/5 < aspect-ratio <= 8/5) {
+  #dice[data-mode=cup] .dc-dealer { left:26%; top:8%; height:42% }
 }

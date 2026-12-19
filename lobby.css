@@ -24,7 +24,7 @@ svg { display: block; pointer-events: none }
 .scene {
   background: 19% 0 / cover no-repeat;
 }
-.scene, .dc-host {
+.scene, .dc-host, #dice[data-mode=cup] .dc-table::before {
   background-image: url("assets/lounge-cartoon.png");
 }
 .scene::after {

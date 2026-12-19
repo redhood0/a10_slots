@@ -66,6 +66,7 @@ window.createDice = function (wallet) {
       </div>
     </div>
     <div class="dc-table" hidden>
+      <div class="dc-dealer" aria-hidden="true"></div>
       <div class="dc-nav"><button data-do="menu">‹ 换玩法</button><button data-do="rules">玩法规则</button></div>
       <div class="dc-play">
         <div class="dc-heading"></div>

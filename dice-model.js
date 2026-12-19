@@ -73,12 +73,14 @@ window.createDiceModel = function (container) {
     for (const [i,color] of ['#300710','#8c1020','#480817','#a62324','#48061a','#bc3931','#650613','#9c211d','#300710'].entries()) bg.addColorStop(i/8,color);
     c.fillStyle=bg;c.fillRect(0,0,w,h);
     c.lineWidth=1.6;c.strokeStyle='#fd98652a';
-    for (let i=-h;i<w;i+=38) {
+    const spacing=w/54;
+    for (let i=-h;i<w;i+=spacing) {
       c.beginPath();c.moveTo(i,0);c.lineTo(i+h,h);c.moveTo(i+h,0);c.lineTo(i,h);c.stroke();
     }
     c.strokeStyle='#ffc064';
     for(const y of [17,27,h-17,h-27]){c.lineWidth=3;c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
-    for(let j=0;j<4;j++){
+    // Draw both halves of the emblem that straddles the texture seam.
+    for(let j=0;j<=4;j++){
       c.save();c.translate(j*w/4,h/2);
       c.strokeStyle='#ebb059';c.lineWidth=4;
       for(let s of [-1,1]){
@@ -105,7 +107,7 @@ window.createDiceModel = function (container) {
   lacquer.wrapS=T.RepeatWrapping;
   // A hollow tapered body, with a rolled lip and concentric brass trim.
   lathe(cup,[[1.78,.03],[1.86,.09],[1.83,.3],[1.33,2.82],[1.32,2.97],[1.22,3.06],[0,3.06]],dark);
-  lathe(cup,[[1.85,.3],[1.35,2.81]],phong(0xffffff,0xaa6455,53,lacquer));
+  lathe(cup,[[1.85,.3],[1.35,2.81]],phong(0xffffff,0xaa6455,53,lacquer)).rotation.y=pi;
   for(const [r,y,w,mat] of [[1.83,.085,.071,gold],[1.835,.18,.023,gleam],[1.84,.286,.06,gold],[1.821,.393,.017,gleam],
     [1.375,2.71,.022,gleam],[1.345,2.82,.061,gold],[1.313,2.94,.03,gleam],[1.211,3.05,.06,gold],[.96,3.09,.02,gleam],[.56,3.09,.04,gold]]) band(cup,r,y,w,mat);
   disk(cup,1.185,3.055,.05,ruby);

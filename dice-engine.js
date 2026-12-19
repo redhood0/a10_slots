@@ -61,7 +61,15 @@
     return { total, filled, over: filled >= rounds };
   }
 
-  const engine = { rounds, roll, sicbo, categories, scores, totals };
+  const yachtTarget = 48;
+  const multipliers = [1, 2, 5, 10, 20];
+  function yachtBet(multiplier, total) {
+    const stake = multipliers.includes(multiplier) ? 100 * multiplier : 0;
+    const payout = total >= yachtTarget ? 2 * stake : 0;
+    return { stake, payout, net: payout - stake };
+  }
+
+  const engine = { rounds, yachtTarget, multipliers, yachtBet, roll, sicbo, categories, scores, totals };
   if (typeof window !== 'undefined') window.DiceEngine = engine;
   if (typeof module !== 'undefined') module.exports = engine;
 })();

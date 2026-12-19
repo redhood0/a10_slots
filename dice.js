@@ -12,10 +12,10 @@ window.createDice = function (wallet) {
   const bets={small:'小',triple:'围骰',big:'大'};
   const fmt=n=>n.toLocaleString('zh-CN');
   const key='slots.dice.v2';
-  const {rounds}=engine;
+  const {rounds,yachtTarget,multipliers,yachtBet}=engine;
   const $=selector=>root.querySelector(selector);
   const blankCup=()=>({phase:'bet',choice:'big',stake:100,values:[1,2,3]});
-  const blankYacht=()=>({sheet:{},rolls:0,values:[1,2,3,4,5],held:Array(5).fill(false)});
+  const blankYacht=()=>({multiplier:1,sheet:{},rolls:0,values:[1,2,3,4,5],held:Array(5).fill(false)});
   let cup=blankCup(), yacht=blankYacht(), best=0, selected=null;
   let mode='menu', model, frame, motion='', progress=1;
   const valid=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isInteger(x)&&x>=1&&x<=6);
@@ -102,7 +102,7 @@ window.createDice = function (wallet) {
       if(!ongoingYacht()) yacht=blankYacht();
       $('[data-mode=cup] small').textContent=cup.phase==='covered'?'继续上局 · 等你开盅':'猜大小，亲手揭盅';
       const {filled}=engine.totals(yacht.sheet);
-      $('[data-mode=yacht] small').textContent=filled<rounds&&(filled||yacht.rolls)?'继续挑战 · 第 '+(filled+1)+' 轮':'两轮挑战，每轮选一栏';
+      $('[data-mode=yacht] small').textContent=filled<rounds&&(filled||yacht.rolls)?'继续挑战 · 第 '+(filled+1)+' 轮':`两轮冲 ${yachtTarget} 分 · 可选倍率`;
       return;
     }
     if (model===undefined) {
@@ -210,6 +210,9 @@ window.createDice = function (wallet) {
   function paintYacht(){
     const {values,rolls,held,sheet:record}=yacht;
     const {over,filled,total}=engine.totals(record);
+    // Older saved games have no multiplier and finish without a wager.
+    const {multiplier}=yacht;
+    const {stake,net}=yachtBet(multiplier,total);
     const canPick=!!rolls&&!over&&!motion;
     const canHold=canPick&&rolls<3;
     const preview=canPick?engine.scores(values):{};
@@ -231,7 +234,7 @@ window.createDice = function (wallet) {
     const rows=engine.categories.map(row);
     const tip=over?'全部记分完成':choice?`${choice.label} · 待记入 ${preview[selected]} 分`:
       canPick?(rolls===3||held.every(Boolean)?'请点选一栏记分':'点选一栏记分，也可继续掷骰'):'掷骰后查看可得分';
-    sheet.innerHTML=`<div class="dc-total"><b>计分表</b><small>已记 ${filled} / ${rounds}</small><span>总分 <strong>${total}</strong></span></div>
+    sheet.innerHTML=`<div class="dc-total"><b>${stake?`目标 ${yachtTarget} 分`:"计分表"}</b><small>已记 ${filled} / ${rounds}</small><span>总分 <strong>${total}</strong></span></div>
       <div class="dc-lines"><div><strong>点数区</strong>${rows.slice(0,6).join('')}</div><div><strong>组合区</strong>${rows.slice(6).join('')}</div></div>
       <div class="dc-summary">${canPick&&preview.four&&Object.hasOwn(record,'four')?
         '本轮符合四同，但该栏已记 '+record.four+' 分，不能再用':
@@ -241,11 +244,20 @@ window.createDice = function (wallet) {
     const slots=places();
     holds.innerHTML=values.map((v,i)=>`<button style="left:${50+slots[i].x*12.5}%;top:${50+slots[i].z*100/7}%" data-hold="${i}" aria-pressed="${slots[i].rack}" aria-label="第 ${i+1} 颗，${v} 点，${slots[i].rack?'已保留':'未保留'}" ${!canHold?'disabled':''}></button>`).join('');
     if(over){
-      status.innerHTML=`<span>挑战完成</span><strong class="dc-profit">${total} 分</strong>`;
+      status.innerHTML=stake?
+        `<span>${total} 分 · ${net>0?'达标':'未达标'}</span><strong class="dc-profit ${net<0?'loss':''}">${net>0?'+':''}${fmt(net)} 金币</strong>`:
+        `<span>挑战完成</span><strong class="dc-profit">${total} 分</strong>`;
       controls.innerHTML='<small>个人最高 '+best+' 分</small>'+action('restart','再来一局');
       return;
     }
-    status.innerHTML=`<span>第 ${filled+1} / ${rounds} 轮</span><span>还可掷 ${3-rolls} 次</span>`;
+    if(!filled&&!rolls){
+      status.innerHTML=`<span>两轮 ≥ ${yachtTarget} 分</span><span>输赢 ±${fmt(stake)} 金币</span>`;
+      controls.innerHTML=`<div class="dc-multipliers" role="group" aria-label="选择倍率">${multipliers.map(n=>
+        `<button data-multiplier="${n}" aria-pressed="${multiplier===n}">${n}倍</button>`).join('')}</div>
+        ${wallet.balance>=stake?action('roll','下注 '+fmt(stake)+' · 掷骰子'):action('topup','余额不足 · 去充值')}`;
+      return;
+    }
+    status.innerHTML=`<span>${stake?multiplier+'倍 · '+fmt(stake)+' 金币':'免费局'}</span><span>第 ${filled+1} / ${rounds} 轮</span><span>还可掷 ${3-rolls} 次</span>`;
     let note=rolls===0?'掷出五颗骰子，开始本轮':rolls===3?'已掷三次，请选择计分栏':'点骰子保留，或直接选栏计分';
     if(choice) note=choice.label+' · '+choice.description;
     if(held.every(Boolean)&&!choice) note='已全部保留，请选择计分栏';
@@ -256,6 +268,10 @@ window.createDice = function (wallet) {
   }
   function roll(){
     if(yacht.rolls>=3||yacht.held.every(Boolean)||engine.totals(yacht.sheet).over)return;
+    if(!ongoingYacht()){
+      const {stake}=yachtBet(yacht.multiplier,0);
+      if(!stake||!wallet.changeCoins(-stake))return paintYacht();
+    }
     selected=null;
     previous=places();
     previousValues=yacht.values;
@@ -273,7 +289,9 @@ window.createDice = function (wallet) {
     const {over,total}=engine.totals(yacht.sheet);
     if(over) {
       best=Math.max(best,total);
-      sound.play('gong');
+      const {payout,net}=yachtBet(yacht.multiplier,total);
+      if(payout)wallet.changeCoins(payout);
+      sound.play(net>0?'win':net<0?'loss':'gong');
     } else {
       yacht.rolls=0;
       yacht.held.fill(false);
@@ -293,7 +311,8 @@ window.createDice = function (wallet) {
       <p>掷过一次就能计分。选一栏查看规则，再确认记分。每栏只能用一次，不符合牌型也可记 0 分。</p>
       <p>两轮得分相加即为总分。点数区只加对应点数，例如四个 1 和一个 3，选「一点」得 4 分，选「四同」得 7 分。组合区规则如下。</p>
       ${engine.categories.slice(6).map(c=>'<div><b>'+c.label+'</b>　'+c.description+'</div>').join('')}
-      <p>单人挑战只记分，不扣金币。进度与最高分保存在本机。</p>`}
+      <p>两轮合计达到 ${yachtTarget} 分即赢。开局选 ${multipliers.join('、')} 倍，首次掷骰扣除 100 × 倍率枚模拟金币，之后倍率锁定。达标返还双倍下注额（含本金），未达标不返还。</p>
+      <p>中途离开可续局，不重复扣款。进度与最高分保存在本机。</p>`}
       <form method="dialog"><button class="return">知道了</button></form></div>`;
     rules.showModal();
   }
@@ -313,11 +332,11 @@ window.createDice = function (wallet) {
     if(data.mode){sound.play('select');return chooseMode(data.mode);}
     if(data.do==='menu'){sound.play('close');return chooseMode('menu');}
     if(motion)return;
+    if(data.do==='topup')return document.querySelector('.balance').click();
     if(data.do==='rules')return help();
     if(mode==='cup'){
       if(data.do==='shake')return shake();
       if(data.do==='lift')return lift();
-      if(data.do==='topup')return document.querySelector('.balance').click();
       if(data.do==='again'&&cup.phase==='done'){
         wallet.finishCollection();
         cup.phase='bet';
@@ -328,6 +347,9 @@ window.createDice = function (wallet) {
       if(data.bet)cup.choice=data.bet;
       if(data.chip)cup.stake=Number(data.chip);
     } else if(mode==='yacht'){
+      if(data.multiplier && !ongoingYacht() && multipliers.includes(Number(data.multiplier))){
+        yacht.multiplier=Number(data.multiplier);
+      }
       if(data.do==='roll')return roll();
       if(data.do==='score')return score();
       if(data.do==='restart') yacht=blankYacht();
@@ -357,6 +379,6 @@ window.createDice = function (wallet) {
       chooseMode('menu');
       back.focus({preventScroll:true});
     },
-    refresh(){if(!root.hidden&&mode==='cup')paintCup();}
+    refresh(){if(!root.hidden&&mode!=='menu')paint();}
   };
 };

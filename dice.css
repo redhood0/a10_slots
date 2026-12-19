@@ -215,7 +215,7 @@
   .dc-chips button { font-size:1em }
   .dc-action { font-size:1.2em; min-width:12em }
   #dice[data-mode=yacht] .dc-play { inset:10% 3% 48%; justify-content:flex-start }
-  #dice[data-mode=yacht] .dc-stage { margin:.5cqh 0; width:min(100%,29cqh); align-self:center }
+  #dice[data-mode=yacht] .dc-stage { margin:.5cqh 0; width:min(100%,25cqh,calc(46cqh - 11.8em)); align-self:center }
   #dice[data-mode=yacht] .dc-controls { gap:.55em; min-height:0; padding-top:.4em }
   #dice[data-mode=yacht] .dc-action { min-width:8.4em; font-size:1.02em; min-height:2.7em }
   #dice[data-mode=yacht] .dc-info { font-size:.94em; min-height:1.55em }
@@ -227,9 +227,6 @@
   .dc-legend { margin-top:.4em }
   .dc-summary { margin-top:.35em }
   .dc-fallback { font-size:4.7em }
-}
-@media (max-aspect-ratio:6/5) and (min-aspect-ratio:7/10) {
-  #dice[data-mode=yacht] .dc-stage { width:27cqh }
 }
 @media (prefers-reduced-motion:reduce) {
   #dice * { animation:none!important; transition:none!important }
@@ -275,4 +272,12 @@
 }
 @media (6/5 < aspect-ratio <= 8/5) {
   #dice[data-mode=cup] .dc-dealer { left:26%; top:8%; height:42% }
+}
+.dc-multipliers { display:flex; gap:.45em }
+.dc-multipliers button {
+  min-width:3.5em; padding:.33em .5em; border:1px solid #bd975a;
+  background:#082f2c; border-radius:.4em; color:#ffe0a8; font-weight:bold;
+}
+.dc-multipliers button[aria-pressed=true] {
+  background:linear-gradient(#ffebae,#eaa238); color:#55190b; border-color:#fff1c0;
 }

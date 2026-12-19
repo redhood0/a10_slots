@@ -79,3 +79,15 @@ test('two recorded categories finish the game, including a zero', () => {
   assert.deepEqual(totals({four:7, ones:0}), {total:7, filled:2, over:true});
   assert.deepEqual(totals({four:25, ones:4}), {total:29, filled:2, over:true});
 });
+
+test('yacht pays back stake plus equal profit at the target, and nothing below it', () => {
+  const { yachtTarget, multipliers, yachtBet } = require('../dice-engine.js');
+  assert.equal(yachtTarget, 48);
+  assert.deepEqual(multipliers, [1, 2, 5, 10, 20]);
+  for (const multiplier of multipliers) {
+    const stake = 100 * multiplier;
+    assert.deepEqual(yachtBet(multiplier, 47), { stake, net: -stake, payout: 0 });
+    assert.deepEqual(yachtBet(multiplier, 48), { stake, net: stake, payout: 2 * stake });
+  }
+  assert.equal(yachtBet(undefined, 60).payout, 0);
+});

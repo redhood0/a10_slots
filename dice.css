@@ -234,3 +234,19 @@
 @media (prefers-reduced-motion:reduce) {
   #dice * { animation:none!important; transition:none!important }
 }
+/* Keep the dealer outside the interactive dice canvas. */
+.dc-heading::before {
+  content:""; flex:none; width:1.38em; aspect-ratio:1; pointer-events:none;
+  background:#522119 url("assets/dice-dealer.png") 37% top / 182% auto no-repeat;
+  border:.045em solid #efc275; border-radius:50%; box-shadow:0 .06em .2em #001b18;
+}
+.dc-heading svg:first-child { display:none }
+@media (aspect-ratio > 6/5) {
+  #dice[data-mode=cup] .dc-heading svg:first-child { display:block }
+  #dice[data-mode=cup] .dc-heading::before {
+    position:absolute; left:-12%; top:20%; width:min(35%,43cqh);
+    background-color:transparent; background-size:contain; background-position:center;
+    border:0; border-radius:0; box-shadow:none;
+    mask-image:linear-gradient(black 72%,transparent 100%);
+  }
+}

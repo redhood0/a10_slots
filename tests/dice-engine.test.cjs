@@ -15,7 +15,7 @@ test('cup skills stack without changing the next roll', t => {
 test('four dice pay once on the best three for each wager', () => {
   for (let i = 0; i < 6 ** 4; i++) {
     const dice = Array.from({length:4}, (_, j) => 1 + Math.floor(i / 6 ** j) % 6);
-    for (const bet of ['small','big','triple']) {
+    for (const bet of ['small','big','triple','odd','even']) {
       const options = dice.map((_, k) => sicbo(dice.filter((_, j) => j !== k), bet, 100));
       const {excluded, ...result} = sicbo(dice, bet, 100);
       assert.deepEqual(result, options[excluded]);
@@ -33,8 +33,8 @@ test('each die uses its own draw and all six faces have equal intervals', t => {
   assert.deepEqual(roll(7), [1, 2, 3, 4, 5, 6, 6]);
 });
 
-test('all 216 Sic Bo rolls settle one bet, with triples taking priority over size', () => {
-  const wins = { small: 0, big: 0, triple: 0 };
+test('all 216 Sic Bo rolls settle one bet, with triples taking priority over size and parity', () => {
+  const wins = { small: 0, big: 0, triple: 0, odd: 0, even: 0 };
   for (let a = 1; a <= 6; a++) {
     for (let b = 1; b <= 6; b++) {
       for (let c = 1; c <= 6; c++) {
@@ -43,7 +43,9 @@ test('all 216 Sic Bo rolls settle one bet, with triples taking priority over siz
         const outcome = triple ? 'triple' : sum >= 11 ? 'big' : 'small';
         for (const choice of Object.keys(wins)) {
           const result = sicbo([a, b, c], choice, 10);
-          const won = choice === outcome;
+          const won = choice === outcome || (!triple && (
+            (choice === 'odd' && sum % 2 === 1) || (choice === 'even' && sum % 2 === 0)
+          ));
           const payout = won ? (triple ? 250 : 20) : 0;
           assert.deepEqual(result, { sum, outcome, won, net: payout - 10, payout });
           if (result.won) wins[choice]++;
@@ -51,7 +53,7 @@ test('all 216 Sic Bo rolls settle one bet, with triples taking priority over siz
       }
     }
   }
-  assert.deepEqual(wins, { small: 105, big: 105, triple: 6 });
+  assert.deepEqual(wins, { small: 105, big: 105, triple: 6, odd: 105, even: 105 });
 });
 
 test('score sheet lists all twelve categories and scores matching faces without moving dice', () => {

@@ -43,7 +43,8 @@
     const [a, b, c] = values;
     const sum = a + b + c;
     const outcome = a === b && b === c ? 'triple' : sum <= 10 ? 'small' : 'big';
-    const won = choice === outcome;
+    const won = choice === outcome ||
+      (outcome !== 'triple' && choice === (sum % 2 ? 'odd' : 'even'));
     const net = won ? stake * (outcome === 'triple' ? 24 : 1) : -stake;
     return { sum, outcome, won, net, payout: stake + net };
   }

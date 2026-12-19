@@ -9,7 +9,8 @@ window.createDice = function (wallet) {
   const sound=window.lobbySound;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const stakes=[10,50,100,500,1000];
-  const bets={small:'小',triple:'围骰',big:'大'};
+  const bets={small:'小',big:'大',triple:'围骰',odd:'单',even:'双'};
+  const betTips={small:'4–10 点',big:'11–17 点',triple:'三枚同点',odd:'总和奇数',even:'总和偶数'};
   const fmt=n=>n.toLocaleString('zh-CN');
   const key='slots.dice.v2';
   const {rounds,yachtTarget,multipliers,yachtBet}=engine;
@@ -106,7 +107,7 @@ window.createDice = function (wallet) {
     if(next==='menu') {
       if(!ongoingCup()) cup=blankCup();
       if(!ongoingYacht()) yacht=blankYacht();
-      $('[data-mode=cup] small').textContent=cup.phase==='covered'?'继续上局 · 等你开盅':'猜大小，亲手揭盅';
+      $('[data-mode=cup] small').textContent=cup.phase==='covered'?'继续上局 · 等你开盅':'猜大小、单双，押围骰';
       const {filled}=engine.totals(yacht.sheet);
       $('[data-mode=yacht] small').textContent=filled<rounds&&(filled||yacht.rolls)?'继续挑战 · 第 '+(filled+1)+' 轮':`两轮冲 ${yachtTarget} 分 · 可选倍率`;
       return;
@@ -186,8 +187,8 @@ window.createDice = function (wallet) {
       controls.innerHTML='<div class="dc-ticket">已选　'+mark+'</div>';
     } else if (phase==='bet') {
       status.textContent=skills.active()||'请选择押注区域和筹码';
-      controls.innerHTML=`<div class="dc-bets">${Object.entries(bets).map(([id,label],i)=>
-        `<button data-bet="${id}" aria-pressed="${choice===id}"><b>${label}</b><span>${['4 – 10 点','三枚同点','11 – 17 点'][i]}<small>${i===1?'1 赔 24':'1 赔 1'}</small></span></button>`).join('')}</div>
+      controls.innerHTML=`<div class="dc-bets">${Object.entries(bets).map(([id,label])=>
+        `<button data-bet="${id}" aria-pressed="${choice===id}"><b>${label}</b><span><span>${betTips[id]}</span><small>${id==='triple'?'1 赔 24':'1 赔 1'}</small></span></button>`).join('')}</div>
         <div class="dc-wager"><div class="dc-chips">${stakes.map((n,i)=>`<button data-chip="${n}" style="--chip:${['#316fa0','#06876c','#b83232','#73418b','#26253b'][i]}" aria-pressed="${n===stake}">${n}</button>`).join('')}</div>
         ${wallet.balance>=stake?action('shake','下注 '+fmt(stake)+' · 摇盅'):action('topup','余额不足 · 去充值')}</div>`;
     } else if (phase==='covered') {
@@ -196,7 +197,8 @@ window.createDice = function (wallet) {
     } else {
       const r=cup.result;
       const counted=values.filter((_,i)=>i!==r.excluded);
-      status.innerHTML=`<span>${counted.join(' + ')} = ${r.sum} 点　${bets[r.outcome]}</span><strong class="dc-profit ${r.won?'':'loss'}">${r.won?'+':''}${fmt(r.net)} 金币</strong>`;
+      const resultLabel=r.outcome==='triple'?'围骰':bets[r.outcome]+(r.sum%2?'单':'双');
+      status.innerHTML=`<span>${counted.join(' + ')} = ${r.sum} 点　${resultLabel}</span><strong class="dc-profit ${r.won?'':'loss'}">${r.won?'+':''}${fmt(r.net)} 金币</strong>`;
       const omitted=values.length===4?' · '+values[r.excluded]+' 点未计入':'';
       controls.innerHTML='<div class="dc-ticket">本局押'+mark+omitted+'</div>'+action('again','再来一局');
     }
@@ -319,8 +321,9 @@ window.createDice = function (wallet) {
     rules.innerHTML=`<div class="panel">
       <h3 id="dice-rule-title">${classic?'经典骰宝':'快艇骰子'}</h3>
       ${classic?`
-      <p>选择小、围骰或大，再选筹码，点击「下注 · 摇盅」。骰盅停稳后，亲手点击盅身或开盅按钮揭晓结果。</p>
-      <p>三骰合计 4 至 10 点为小，11 至 17 点为大，押中净赢 1 倍。三颗同点为围骰，大小都输，押中围骰净赢 24 倍。</p>
+      <p>每局可押小、大、围骰、单或双中的一项。选好筹码后下注摇盅，停稳后点击盅身或开盅按钮。</p>
+      <p>三骰合计 4 至 10 点为小，11 至 17 点为大。总点数为奇数是单，偶数是双。押中大小或单双净赢 1 倍。</p>
+      <p>三颗同点为围骰，大小、单双均输，押中围骰净赢 24 倍。</p>
       <p>下注前可叠加「多一枚」和「六六大顺」。四骰只计三枚，优先选能押中的组合。六六大顺保证摇出至少一个 6。</p>
       <p>摇完后、开盅前，可用「特异功能」查看全部骰子，任选一枚改点。每种技能每局限用一次，使用时扣费。</p>
       <p>只使用大厅模拟金币。下注后即扣筹码，开盅后结算。中途离开会保留这局。</p>`:`

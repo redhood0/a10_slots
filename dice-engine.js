@@ -1,6 +1,7 @@
 'use strict';
 
 (() => {
+  const rounds = 2;
   const faces = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
   const categories = [
     ...faces.map((id, index) => ({
@@ -50,19 +51,17 @@
   }
 
   function totals(sheet) {
-    let upper = 0, total = 0, filled = 0;
+    let total = 0, filled = 0;
     for (const { id } of categories) {
       const value = sheet[id];
       if (!Number.isFinite(value)) continue;
-      if (faces.includes(id)) upper += value;
       total += value;
       filled++;
     }
-    const bonus = upper >= 63 ? 35 : 0;
-    return { upper, bonus, total: total + bonus, filled };
+    return { total, filled, over: filled >= rounds };
   }
 
-  const engine = { roll, sicbo, categories, scores, totals };
+  const engine = { rounds, roll, sicbo, categories, scores, totals };
   if (typeof window !== 'undefined') window.DiceEngine = engine;
   if (typeof module !== 'undefined') module.exports = engine;
 })();

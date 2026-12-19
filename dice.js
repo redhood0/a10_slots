@@ -11,7 +11,8 @@ window.createDice = function (wallet) {
   const stakes=[10,50,100,500,1000];
   const bets={small:'小',triple:'围骰',big:'大'};
   const fmt=n=>n.toLocaleString('zh-CN');
-  const key='slots.dice.v1';
+  const key='slots.dice.v2';
+  const {rounds}=engine;
   const $=selector=>root.querySelector(selector);
   const blankCup=()=>({phase:'bet',choice:'big',stake:100,values:[1,2,3]});
   const blankYacht=()=>({sheet:{},rolls:0,values:[1,2,3,4,5],held:Array(5).fill(false)});
@@ -19,7 +20,8 @@ window.createDice = function (wallet) {
   let mode='menu', model, frame, motion='', progress=1;
   const valid=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isInteger(x)&&x>=1&&x<=6);
   try {
-    const saved=JSON.parse(localStorage.getItem(key));
+    // Keep pending wagers, but start separate records for the shorter game.
+    const saved=JSON.parse(localStorage.getItem(key))??{cup:JSON.parse(localStorage.getItem('slots.dice.v1'))?.cup};
     if (saved) {
       const {cup:c,yacht:y}=saved;
       if (c&&valid(c.values,3)&&['bet','covered','done'].includes(c.phase)&&stakes.includes(c.stake)&&Object.hasOwn(bets,c.choice)) cup=c;
@@ -88,7 +90,7 @@ window.createDice = function (wallet) {
     if(next==='menu') {
       $('[data-mode=cup] small').textContent=cup.phase==='covered'?'继续上局 · 等你开盅':'猜大小，亲手揭盅';
       const {filled}=engine.totals(yacht.sheet);
-      $('[data-mode=yacht] small').textContent=filled<12&&(filled||yacht.rolls)?'继续挑战 · 第 '+(filled+1)+' 轮':'五骰组合，挑战高分';
+      $('[data-mode=yacht] small').textContent=filled<rounds&&(filled||yacht.rolls)?'继续挑战 · 第 '+(filled+1)+' 轮':'两轮挑战，每轮选一栏';
       return;
     }
     if (model===undefined) {
@@ -195,20 +197,19 @@ window.createDice = function (wallet) {
 
   function paintYacht(){
     const {values,rolls,held,sheet:record}=yacht;
-    const {upper,bonus,filled,total}=engine.totals(record);
-    const over=filled===12;
+    const {over,filled,total}=engine.totals(record);
     const canPick=!!rolls&&!over&&!motion;
     const canHold=canPick&&rolls<3;
     const preview=canPick?engine.scores(values):{};
     const choice=engine.categories.find(c=>c.id===selected);
     const hints={
-      choice:'五骰求和', four:'≥4 同求和', house:canPick&&preview.yacht?'五同求和':'3+2 求和',
+      choice:'五骰求和', four:'≥4 同加总', house:canPick&&preview.yacht?'五同求和':'3+2 求和',
       smallStraight:'连 4 得 15', largeStraight:'连 5 得 30', yacht:'全同得 50'
     };
     const row=(c,i)=>{
       const used=Object.hasOwn(record,c.id);
       const points=used?record[c.id]:preview[c.id];
-      const hint=i<6?(canPick&&!used?`${i+1} × ${points/(i+1)} 颗`:'同点求和'):hints[c.id];
+      const hint=used?'本局已用':i<6?(canPick&&!used?`${i+1} × ${points/(i+1)} 颗`:'同点求和'):hints[c.id];
       const state=used?'已记':canPick?'可得':'';
       return `<button data-line="${c.id}" class="${used?'dc-used':points?'dc-possible':''}" title="${c.description}"
         aria-label="${c.label}，${c.description}${state?'，'+state+points+' 分':''}"
@@ -217,11 +218,13 @@ window.createDice = function (wallet) {
     };
     const rows=engine.categories.map(row);
     const tip=over?'全部记分完成':choice?`${choice.label} · 待记入 ${preview[selected]} 分`:
-      canPick?(rolls===3||held.every(Boolean)?'请点选一栏记分':'点选一栏记分，也可继续掷骰'):'每轮选一栏，每栏只记一次';
-    sheet.innerHTML=`<div class="dc-total"><b>计分表</b><small>已记 ${filled} / 12</small><span>总分 <strong>${total}</strong></span></div>
+      canPick?(rolls===3||held.every(Boolean)?'请点选一栏记分':'点选一栏记分，也可继续掷骰'):'掷骰后查看可得分';
+    sheet.innerHTML=`<div class="dc-total"><b>计分表</b><small>已记 ${filled} / ${rounds}</small><span>总分 <strong>${total}</strong></span></div>
       <div class="dc-lines"><div><strong>点数区</strong>${rows.slice(0,6).join('')}</div><div><strong>组合区</strong>${rows.slice(6).join('')}</div></div>
-      <div class="dc-bonus"><span>点数区 ${upper} / 63</span><span>${bonus?'已奖励 +35 分':'再得 '+(63-upper)+' 分，奖励 +35 分'}</span></div>
-      <div class="dc-progress"><i style="width:${Math.min(100,upper*100/63)}%"></i></div>
+      <div class="dc-summary">${canPick&&preview.four&&Object.hasOwn(record,'four')?
+        '本轮符合四同，但该栏已记 '+record.four+' 分，不能再用':
+        canPick&&preview.four?'符合四同 · '+values.join(' + ')+' = '+preview.four+' 分':
+        over?'两轮合计 '+total+' 分':'每轮选一栏，两轮不能重复选同一栏'}</div>
       <div class="dc-legend"><span>＋ 可得</span>　✓ 已记　·　${tip}</div>`;
     const slots=places();
     holds.innerHTML=values.map((v,i)=>`<button style="left:${50+slots[i].x*12.5}%;top:${50+slots[i].z*100/7}%" data-hold="${i}" aria-pressed="${slots[i].rack}" aria-label="第 ${i+1} 颗，${v} 点，${slots[i].rack?'已保留':'未保留'}" ${!canHold?'disabled':''}></button>`).join('');
@@ -230,7 +233,7 @@ window.createDice = function (wallet) {
       controls.innerHTML='<small>个人最高 '+best+' 分</small>'+action('restart','再来一局');
       return;
     }
-    status.innerHTML=`<span>第 ${filled+1} / 12 轮</span><span>还可掷 ${3-rolls} 次</span>`;
+    status.innerHTML=`<span>第 ${filled+1} / ${rounds} 轮</span><span>还可掷 ${3-rolls} 次</span>`;
     let note=rolls===0?'掷出五颗骰子，开始本轮':rolls===3?'已掷三次，请选择计分栏':'点骰子保留，或直接选栏计分';
     if(choice) note=choice.label+' · '+choice.description;
     if(held.every(Boolean)&&!choice) note='已全部保留，请选择计分栏';
@@ -240,7 +243,7 @@ window.createDice = function (wallet) {
     controls.innerHTML=`<small>${note}</small><div class="dc-yacht-actions">${rolls<3?rolling:''}${confirm}</div>`;
   }
   function roll(){
-    if(yacht.rolls>=3||yacht.held.every(Boolean)||engine.totals(yacht.sheet).filled===12)return;
+    if(yacht.rolls>=3||yacht.held.every(Boolean)||engine.totals(yacht.sheet).over)return;
     selected=null;
     previous=places();
     previousValues=yacht.values;
@@ -252,11 +255,11 @@ window.createDice = function (wallet) {
     animate('roll',2040,()=>sound.play('land'));
   }
   function score(){
-    if(!yacht.rolls||!selected||Object.hasOwn(yacht.sheet,selected))return;
+    if(engine.totals(yacht.sheet).over||!yacht.rolls||!selected||Object.hasOwn(yacht.sheet,selected))return;
     yacht.sheet[selected]=engine.scores(yacht.values)[selected];
     selected=null;
-    const {filled,total}=engine.totals(yacht.sheet);
-    if(filled===12) {
+    const {over,total}=engine.totals(yacht.sheet);
+    if(over) {
       best=Math.max(best,total);
       sound.play('gong');
     } else {
@@ -274,9 +277,9 @@ window.createDice = function (wallet) {
       <p>选择小、围骰或大，再选筹码，点击「下注 · 摇盅」。骰盅停稳后，亲手点击盅身或开盅按钮揭晓结果。</p>
       <p>三骰合计 4 至 10 点为小，11 至 17 点为大，押中净赢 1 倍。三颗同点为围骰，大小都输，押中围骰净赢 24 倍。</p>
       <p>只使用大厅模拟金币。下注后即扣筹码，开盅后结算。中途离开会保留这局。</p>`:`
-      <p>共 12 轮，每轮最多掷 3 次。点击盘中的骰子移入上方保留槽，再次点击可取消。每次只重掷未保留的骰子。</p>
+      <p>共 ${rounds} 轮，每轮最多掷 3 次。点击盘中的骰子移入上方保留槽，再次点击可取消。每次只重掷未保留的骰子。</p>
       <p>掷过一次就能计分。选一栏查看规则，再确认记分。每栏只能用一次，不符合牌型也可记 0 分。</p>
-      <p>点数区按对应点数求和，累计达 63 加 35 分。组合区规则如下。</p>
+      <p>两轮得分相加即为总分。点数区只加对应点数，例如四个 1 和一个 3，选「一点」得 4 分，选「四同」得 7 分。组合区规则如下。</p>
       ${engine.categories.slice(6).map(c=>'<div><b>'+c.label+'</b>　'+c.description+'</div>').join('')}
       <p>单人挑战只记分，不扣金币。进度与最高分保存在本机。</p>`}
       <form method="dialog"><button class="return">知道了</button></form></div>`;

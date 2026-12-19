@@ -165,7 +165,7 @@
   border:2px solid #d5a657; outline:1px solid #d5a65770; outline-offset:-.34em; border-radius:.65em;
   background:linear-gradient(135deg,#102622f5,#071915ed); box-shadow:0 .45em 1.65em #00100cb3;
 }
-.dc-total,.dc-bonus,.dc-lines button,.dc-lines button span { display:flex; align-items:center; justify-content:space-between }
+.dc-total,.dc-lines button,.dc-lines button span { display:flex; align-items:center; justify-content:space-between }
 .dc-total { margin-bottom:.55em; border-bottom:1px solid #dab6757d; padding-bottom:.4em; color:#ffe5aa }
 .dc-total>b { font:600 1.4em var(--title); letter-spacing:.12em }
 .dc-total strong { margin-left:.3em; font:bold 1.7em Arial; color:#ffdc74 }
@@ -186,9 +186,7 @@
 .dc-lines button:not(:disabled):hover { border-color:#ffe0a8 }
 .dc-lines button[aria-pressed=true] { color:#42190b; border-color:#fff4c5; background:linear-gradient(#fff0ad,#ffc15f); box-shadow:0 0 .45em #ffe38b50 }
 .dc-lines button[aria-pressed=true] * { color:inherit }
-.dc-bonus { margin:.75em 0 .35em; color:#ffdd9c; font-size:.88em }
-.dc-progress { height:.3em; overflow:hidden; background:#05120e; border-radius:.2em }
-.dc-progress i { display:block; height:100%; background:linear-gradient(90deg,#da8c32,#ffe697) }
+.dc-summary { margin-top:.75em; color:#ffdd9c; font-size:.88em; text-align:center }
 .dc-legend { text-align:center; font-size:.78em; margin-top:.6em; color:#c8e9de }
 .dc-legend span { color:#ffdb79 }
 @media (max-aspect-ratio: 6/5) {
@@ -227,7 +225,7 @@
   .dc-total>b { font-size:1.15em }
   .dc-total strong { font-size:1.35em }
   .dc-legend { margin-top:.4em }
-  .dc-bonus { margin-top:.35em }
+  .dc-summary { margin-top:.35em }
   .dc-fallback { font-size:4.7em }
 }
 @media (max-aspect-ratio:6/5) and (min-aspect-ratio:7/10) {

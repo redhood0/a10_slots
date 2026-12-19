@@ -67,10 +67,15 @@ test('straights ignore order and duplicates, and five consecutive faces score ei
   assert.equal(scores([1, 2, 4, 5, 6]).smallStraight, 0);
 });
 
-test('filled zeroes count and the 35-point bonus depends only on the six face scores', () => {
-  assert.deepEqual(totals({}), { upper: 0, bonus: 0, total: 0, filled: 0 });
-  const sheet = { ones: 2, twos: 6, threes: 9, fours: 12, fives: 15, sixes: 18, yacht: 50, house: 0 };
-  assert.deepEqual(totals(sheet), { upper: 62, bonus: 0, total: 112, filled: 8 });
-  assert.deepEqual(totals({ ...sheet, ones: 3 }), { upper: 63, bonus: 35, total: 148, filled: 8 });
-  assert.deepEqual(totals({ ...sheet, ones: 5 }), { upper: 65, bonus: 35, total: 150, filled: 8 });
+test('four ones and a three score seven in four of a kind, four in ones', () => {
+  const hand = scores([1,1,1,1,3]);
+  assert.equal(hand.four, 7);
+  assert.equal(hand.ones, 4);
+});
+
+test('two recorded categories finish the game, including a zero', () => {
+  assert.deepEqual(totals({}), {total:0, filled:0, over:false});
+  assert.deepEqual(totals({four:7}), {total:7, filled:1, over:false});
+  assert.deepEqual(totals({four:7, ones:0}), {total:7, filled:2, over:true});
+  assert.deepEqual(totals({four:25, ones:4}), {total:29, filled:2, over:true});
 });

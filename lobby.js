@@ -60,7 +60,8 @@
   const receipt = recharge.querySelector('.receipt');
   const coinKey = 'slots.lobby.coins';
   const format = new Intl.NumberFormat('zh-CN');
-  let total = 10000;
+  const startingCoins = 1000;
+  let total = startingCoins;
   let receiptTimer;
   let collection;
 
@@ -133,6 +134,7 @@
   window.addEventListener('resize', finishCollection);
 
   function loadCoins() {
+    total = startingCoins;
     try {
       const stored = localStorage.getItem(coinKey);
       if (stored !== null && Number.isSafeInteger(Number(stored)) && Number(stored) >= 0) {

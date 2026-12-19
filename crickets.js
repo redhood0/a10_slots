@@ -14,10 +14,12 @@ window.createCrickets = function(wallet) {
   let m = game.fresh(), paused = false, auto = true, speed = 1;
   let frame, previous, clock = 0, grassTime = Infinity;
 
+  const ongoing = match => match.phase === 'fight' || match.phase === 'round' ||
+    (match.phase === 'pick' && match.used?.length > 0);
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (saved && game.stakes.includes(saved.stake) && saved.order?.length === 3 &&
-        ['pick','fight','round'].includes(saved.phase) && game.pair(saved).every(Boolean) &&
+        ongoing(saved) && game.pair(saved).every(Boolean) &&
         saved.history?.every(record=>record.stats && record.ids && record.log) &&
         (saved.phase==='pick' || (saved.tactics && saved.bugs?.length===2))) {
       m = saved;
@@ -27,7 +29,7 @@ window.createCrickets = function(wallet) {
   } catch {}
   function save() {
     try {
-      if (m.phase === 'done') localStorage.removeItem(key);
+      if (!ongoing(m)) localStorage.removeItem(key);
       else localStorage.setItem(key, JSON.stringify({...m, auto, speed}));
     } catch { /* Keep playing in memory if storage is unavailable. */ }
   }
@@ -338,6 +340,13 @@ window.createCrickets = function(wallet) {
   window.addEventListener('pagehide',()=>{ if (!root.hidden) save(); });
   return {
     open() {
+      if (!ongoing(m)) {
+        m = game.fresh();
+        paused = false;
+        auto = true;
+        speed = 1;
+        grassTime = Infinity;
+      }
       root.hidden = exit.hidden = false;
       lobby.classList.add('playing','cricket-mode');
       exit.onclick = close;

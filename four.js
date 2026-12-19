@@ -9,7 +9,7 @@ window.createFour = function (wallet) {
   const audio = window.lobbySound;
   const $ = selector => root.querySelector(selector);
   const names = ['游客', '沈弈', '白霜', '桃乐'];
-  const storageKey = 'slots.four.v2';
+  try { localStorage.removeItem('slots.four.v2'); } catch {}
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const icon = id => '<svg aria-hidden="true"><use href="#f-' + id + '"/></svg>';
   // Coordinates follow the inlaid lights on the 1672 x 941 background.
@@ -96,19 +96,6 @@ window.createFour = function (wallet) {
   const center = $('.f-center');
   const seats = [...root.querySelectorAll('.f-seat')];
   let game, timer, lastTime, opening;
-  const cardsValid = a => Array.isArray(a) && a.every(c => /^(10|[2-9AJQK])[♥♦♣♠]$/.test(c));
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved && ['opening','decide','locked','show','deal','end','summary'].includes(saved.phase) &&
-        (saved.phase !== 'opening' || [0,1,2,3].includes(saved.first)) &&
-        Number.isInteger(saved.round) && Number.isInteger(saved.turn) && Number.isFinite(saved.ms) &&
-        saved.seats.length === 4 && saved.seats.every(s => cardsValid(s.cards) && cardsValid(s.deck) &&
-          s.limit === 21 && s.cards.length + s.deck.length === 10 && ['active','stand','bust'].includes(s.status))) game = saved;
-  } catch {}
-
-  function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify(game)); } catch {}
-  }
   function size() {
     if (root.hidden) return;
     const w = root.clientWidth, h = root.clientHeight;
@@ -270,7 +257,6 @@ window.createFour = function (wallet) {
   function phase(id, ms) {
     game.phase = id;
     game.ms = ms;
-    save();
     paint();
   }
   function start() {
@@ -284,7 +270,6 @@ window.createFour = function (wallet) {
     if (seat.cards.length) return;
     engine.draw(seat);
     paintSeat(seat,i);
-    save();
   }
   function beginOpening() {
     if (reduced.matches) return finishOpening();
@@ -388,7 +373,8 @@ window.createFour = function (wallet) {
     cancelAnimationFrame(timer);
     opening?.dispose();
     opening = null;
-    save();
+    game = null;
+    board.querySelectorAll('.f-bubble').forEach(bubble => bubble.remove());
     wallet.finishCollection();
     root.hidden = exit.hidden = $('.f-emotes').hidden = true;
     lobby.classList.remove('playing','four-on','four-tall');
@@ -424,18 +410,13 @@ window.createFour = function (wallet) {
     if (e.key === 'ArrowLeft') choose('stand');
     if (e.key === 'ArrowRight') choose('hit');
   });
-  window.addEventListener('pagehide',()=>{ if (!root.hidden) save(); });
   return {
     open() {
       exit.onclick = close;
       root.hidden = exit.hidden = false;
       lobby.classList.add('playing','four-on');
       size();
-      if (!game || game.phase === 'summary') start();
-      else {
-        paint();
-        if (game.phase === 'opening') beginOpening();
-      }
+      start();
       lastTime = performance.now();
       timer = requestAnimationFrame(tick);
       exit.focus({preventScroll:true});

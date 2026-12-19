@@ -24,13 +24,22 @@ window.createDice = function (wallet) {
     const saved=JSON.parse(localStorage.getItem(key))??{cup:JSON.parse(localStorage.getItem('slots.dice.v1'))?.cup};
     if (saved) {
       const {cup:c,yacht:y}=saved;
-      if (c&&valid(c.values,3)&&['bet','covered','done'].includes(c.phase)&&stakes.includes(c.stake)&&Object.hasOwn(bets,c.choice)) cup=c;
+      if (c&&valid(c.values,3)&&c.phase==='covered'&&stakes.includes(c.stake)&&Object.hasOwn(bets,c.choice)) cup=c;
       if (y&&valid(y.values,5)&&Array.isArray(y.held)&&y.held.length===5&&y.held.every(h=>typeof h==='boolean')&&
         [0,1,2,3].includes(y.rolls)&&y.sheet&&Object.entries(y.sheet).every(([k,n])=>engine.categories.some(a=>a.id===k)&&Number.isInteger(n)&&n>=0&&n<=50)) yacht=y;
       if(Number.isInteger(saved.best)&&saved.best>0) best=saved.best;
     }
   } catch {}
-  const save=()=>{try{localStorage.setItem(key,JSON.stringify({cup,yacht,best}));}catch{}};
+  const ongoingYacht=()=>!engine.totals(yacht.sheet).over && (yacht.rolls || Object.keys(yacht.sheet).length);
+  function save(){
+    try {
+      localStorage.setItem(key,JSON.stringify({
+        cup:cup.phase==='covered'?cup:undefined,
+        yacht:ongoingYacht()?yacht:undefined,
+        best
+      }));
+    } catch {}
+  }
   const wing='<svg aria-hidden="true"><use href="#wing"/></svg>';
   const star='<svg aria-hidden="true"><use href="#fan"/></svg>';
   const miniCup=`<svg viewBox="0 0 104 102" aria-hidden="true">
@@ -88,6 +97,8 @@ window.createDice = function (wallet) {
     $('.dc-welcome').hidden=next!=='menu';
     $('.dc-table').hidden=next==='menu';
     if(next==='menu') {
+      if(cup.phase!=='covered') cup=blankCup();
+      if(!ongoingYacht()) yacht=blankYacht();
       $('[data-mode=cup] small').textContent=cup.phase==='covered'?'继续上局 · 等你开盅':'猜大小，亲手揭盅';
       const {filled}=engine.totals(yacht.sheet);
       $('[data-mode=yacht] small').textContent=filled<rounds&&(filled||yacht.rolls)?'继续挑战 · 第 '+(filled+1)+' 轮':'两轮挑战，每轮选一栏';

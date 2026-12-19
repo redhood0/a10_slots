@@ -251,7 +251,10 @@ window.createBlackjack = function (wallet) {
       exit.onclick = close;
       table.hidden = exit.hidden = false;
       $('.lobby').classList.add('playing');
-      if (round?.phase === 'done') round = null;
+      if (!round || round.phase === 'done') {
+        round = null;
+        bet = 100;
+      }
       update();
       exit.focus({ preventScroll: true });
     },

@@ -3,10 +3,10 @@
 }
 .pk-skill-toggle {
   display:flex; align-items:center; gap:.44em; padding:.64em 1em;
-  color:#ffe6a2; border:1px solid #f9ce79; border-radius:2em;
-  background:linear-gradient(#206f62,#053633); box-shadow:0 .2em #05221b,0 .3em .6em #0006;
+  color:#fff4dc; border:1px solid #ceae73; border-radius:2em;
+  background:#102533; box-shadow:0 .2em .5em #0004;
 }
-.pk-skill-toggle svg { width:1.38em; height:1.38em }
+.pk-skill-toggle svg { width:1.55em; height:1.55em }
 .pk-skill-toggle::after {
   content:''; width:.42em; height:.42em; border:solid currentColor;
   border-width:2px 2px 0 0; transform:translateY(.12em) rotate(-45deg);
@@ -14,13 +14,15 @@
 .pk-skill-toggle[aria-expanded=true]::after { transform:translateY(-.12em) rotate(135deg) }
 .pk-skills:not([hidden]) {
   position:absolute; bottom:calc(100% + .7em); right:0; width:8.4em;
-  display:grid; gap:.52em;
+  display:grid; padding:.28em;
+  background:#0e202b; border:1px solid #c7af8166; border-radius:1em;
+  box-shadow:0 .35em 1em #0005;
 }
 .pk-tip {
   display:none; position:absolute; top:50%; right:calc(100% + .7em); transform:translateY(-50%);
-  width:min(13em,12.8cqw); padding:.6em .7em; white-space:normal; text-align:left;
-  font-weight:500; line-height:1.55; pointer-events:none; background:#062925;
-  border:1px solid #d6ac68; border-radius:.7em; box-shadow:0 .3em 1em #0008;
+  width:max-content; padding:.52em .75em; white-space:nowrap;
+  font-weight:500; line-height:1.35; pointer-events:none; color:#122330;
+  background:#fff4db; border-radius:.55em; box-shadow:0 .2em .6em #0004;
 }
 .pk-skills button:focus-visible .pk-tip { display:block }
 @media (hover:hover) {
@@ -29,43 +31,37 @@
 }
 .pk-skills button {
   position:relative;
-  display:grid; grid-template-columns:auto auto; align-items:center;
-  justify-content:center; gap:.15em .37em; padding:.54em 0;
-  white-space:nowrap; color:#fff1ca; line-height:1.16;
-  border:1px solid #e2b462; border-radius:.8em;
-  background:linear-gradient(#15564f,#072422 88%);
-  box-shadow:inset 0 0 0 .13em #061e1c,inset 0 .2em .45em #f8df963b,0 .18em #583a1e,0 .4em .75em #0007;
-  text-shadow:0 .1em .17em #000;
+  display:grid; grid-template-columns:2.25em 1fr; align-items:center;
+  gap:.18em .6em; padding:.63em .55em; border-radius:.7em;
+  text-align:left; white-space:nowrap; color:#fff9ed; line-height:1.18;
 }
-.pk-skills svg {
-  grid-row:span 2; width:2.08em; height:2.08em;
-  color:#ffd88c; filter:drop-shadow(0 .1em .08em #0008);
-}
-.pk-skills small { color:#ffda86; font-size:.86em }
-.pk-skills button.active {
-  background:linear-gradient(#167764,#094437);
-  border-color:#ffe2a3; box-shadow:0 0 .65em #ffce6b88;
-}
-.pk-skills button.active small { color:#a9ffcd }
+.pk-skills svg { grid-row:span 2; width:2.25em; height:2.25em }
+.pk-skills small { color:#e2c28b; font-weight:500; font-size:.86em }
+.pk-skills button.active small { color:#7ee6bf }
+#blackjack .pk-skills button:is(:hover,:focus-visible) { background:#243e4e; filter:none }
 @media (aspect-ratio > 6/5) {
+  #blackjack:not(:has(.pk-hand + .pk-hand)) .pk-skills button + button:before {
+    content:""; position:absolute; top:0; left:.6em; right:.6em;
+    border-top:1px solid #ffffff17;
+  }
   .pk-controls .pk-action { padding-inline:1.14em }
   #blackjack:has(.pk-skills:not([hidden])) #hands:has(.pk-hand + .pk-hand) { margin-right:12% }
   #blackjack:has(.pk-hand + .pk-hand) .pk-skills button {
     position:static; filter:none; transform:none;
   }
   #blackjack:has(.pk-hand + .pk-hand) .pk-tip {
-    top:auto; bottom:calc(100% + 1.35em); right:0; transform:none; width:26cqw;
+    top:auto; bottom:calc(100% + 1.35em); right:0; transform:none; width:max-content;
   }
 }
 @media (max-aspect-ratio:6/5) {
   .pk-skill-dock { bottom:1.4%; font-size:min(3.8cqw,2.15cqh) }
   .pk-skills:not([hidden]) {
     bottom:0; right:calc(100% + 1cqw); width:calc(93cqw - 100%);
-    grid-template-columns:repeat(3,1fr); gap:1cqw; font-size:.8em;
+    grid-template-columns:repeat(3,1fr); gap:0; font-size:.8em;
   }
-  .pk-skills button { gap:.12em; padding:.42em 0 }
+  .pk-skills button { grid-template-columns:1.65em auto; gap:.18em; padding:.38em 0; justify-content:center }
   .pk-skills svg { width:1.65em; height:1.65em }
-  .pk-tip { width:44cqw; top:auto; bottom:calc(100% + .6em); left:0; transform:none }
+  .pk-tip { top:auto; bottom:calc(100% + .6em); left:0; transform:none }
   #blackjack:has(.pk-skill-toggle[aria-expanded=true]) .pk-help { visibility:hidden }
   #blackjack .pk-help { left:3%; bottom:1.65%; transform:none; padding:.54em 1em; font-size:min(3.45cqw,2cqh) }
   #blackjack .pk-controls { padding-bottom:8cqh }

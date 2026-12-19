@@ -204,9 +204,9 @@ window.createBlackjack = function (wallet) {
   }
 
   const skills = {
-    eye: { name:'天眼', fee:10, text:'看清下一张牌，再决定要牌还是停牌。' },
-    vip: { name:'VIP 特权', fee:50, text:'本局你的点数上限从 21 点升至 26 点，分牌后两手都生效。' },
-    swap: { name:'变牌', fee:30, text:'选定一张手牌，付费后从牌堆顶的三张牌中选一张替换，其余两张弃置。' }
+    eye: { name:'天眼', fee:10, text:'偷看下一张牌' },
+    vip: { name:'VIP 特权', fee:50, text:'本局上限升至 26 点' },
+    swap: { name:'变牌', fee:30, text:'三选一，换掉一张手牌' }
   };
   const skillDialog = $('#pk-skill');
   const skillMenu = $('#pk-skills');
@@ -244,7 +244,7 @@ window.createBlackjack = function (wallet) {
     const note = $('.pk-note');
     const buttons = $('.pk-buttons');
     $('#pk-skill-title').innerHTML = icon(id) + skill.name;
-    $('#pk-skill p').textContent = pending ? '点选一张新牌完成替换，另外两张将弃置。' : skill.text;
+    $('#pk-skill p').textContent = pending ? '选一张新牌，其余弃置' : skill.text;
     const reason = r?.[id] ? '本局已使用' : r?.phase !== 'play' ? '轮到你操作时可以使用' :
       wallet.balance < skill.fee ? '金币不足' : '';
     const pick = id === 'swap' && !reason;
@@ -253,7 +253,7 @@ window.createBlackjack = function (wallet) {
     const choices = pending ? pending.cards : pick ? hand.cards : [];
     options.innerHTML = choices.map((c, i) => '<button data-pick="' + i + '">' + card(c) + '</button>').join('');
     note.textContent = pending ? '将换掉 ' + cardName(hand.cards[pending.index]) :
-      reason || (pick ? '请选择要换掉的手牌' : '每局限用一次');
+      reason || (pick ? '先选手牌，付费后必须换牌' : '每局限用一次');
     buttons.innerHTML = pending ? '' : action('cancel', reason ? '知道了' : '取消', false, 'dark') +
       (reason ? '' : action('use', '使用 · ' + skill.fee + ' 金币', pick));
     options.onclick = e => {

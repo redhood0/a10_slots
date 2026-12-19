@@ -6,6 +6,19 @@ window.createBlackjack = function (wallet) {
   const exit = $('#leave-table');
   const controls = $('.pk-controls');
   const audio = window.lobbySound;
+  const speech = $('.pk-speech');
+  const lines = {
+    welcome: ['欢迎入座，祝你好运！', '欢迎来玩 21 点！', '来得正好，请入座！'],
+    win: ['恭喜，这局你赢啦！', '漂亮！这局拿下了！', '好牌！恭喜你！'],
+    loss: ['别灰心，下局看你的！', '差点运气，祝下局好运！', '这局可惜啦，下局加油！']
+  };
+  let speechTimer;
+  function speak(event) {
+    clearTimeout(speechTimer);
+    const choices = lines[event];
+    speech.textContent = choices ? choices[Math.floor(Math.random() * choices.length)] : '';
+    if (choices) speechTimer = setTimeout(() => speak(), 4000);
+  }
   const key = 'slots.pk.round';
   const fmt = n => n.toLocaleString('zh-CN');
   const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
@@ -29,6 +42,7 @@ window.createBlackjack = function (wallet) {
 
   function deal() {
     if (!wallet.changeCoins(-bet)) return;
+    speak();
     const deck = Array.from({ length: 52 }, (_, i) => i);
     for (let i = 51; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -72,6 +86,7 @@ window.createBlackjack = function (wallet) {
     }
     r.net = returned - cost;
     r.phase = 'done';
+    speak(r.net > 0 ? 'win' : r.net < 0 ? 'loss' : null);
     if (returned) wallet.changeCoins(returned);
     audio.play(r.net > 0 ? 'win' : r.net < 0 ? 'loss' : 'close');
   }
@@ -222,6 +237,7 @@ window.createBlackjack = function (wallet) {
     if (id === 'topup') return $('.balance').click();
     if (id === 'deal') deal();
     else if (id === 'reset') {
+      speak();
       wallet.finishCollection();
       round = null;
     }
@@ -236,6 +252,7 @@ window.createBlackjack = function (wallet) {
   });
   $('.pk-help').onclick = () => $('#pk-rules').showModal();
   function close() {
+    speak();
     clearTimeout(timeout);
     wallet.finishCollection();
     table.hidden = exit.hidden = true;
@@ -250,6 +267,7 @@ window.createBlackjack = function (wallet) {
     open() {
       exit.onclick = close;
       table.hidden = exit.hidden = false;
+      speak('welcome');
       $('.lobby').classList.add('playing');
       if (!round || round.phase === 'done') {
         round = null;

@@ -379,6 +379,19 @@ h3 { font: bold 1.8em var(--title) }
   background: linear-gradient(#10050380, transparent 17%, transparent 73%, #00181388),
     url('assets/dealer-pearl.png') 16% 16% / cover no-repeat;
 }
+.pk-speech {
+  position:absolute; bottom:35%; left:18%; transform:translateX(-50%);
+  width:max-content; max-width:31%; padding:.58em .95em; text-align:center;
+  color:#512410; background:linear-gradient(#fff8e4,#ffe5b1);
+  border:2px solid #d59a45; border-radius:1em; box-shadow:0 .22em .8em #18090066;
+  pointer-events:none;
+}
+.pk-speech:empty { display:none }
+.pk-speech::before {
+  content:''; position:absolute; bottom:100%; left:43%;
+  width:.8em; height:.8em; background:#fff8e4;
+  border:solid #d59a45; border-width:2px 0 0 2px; transform:translateY(50%) rotate(45deg);
+}
 .felt {
   position: absolute; inset: 0 3% 0 35%; display: grid;
   grid-template-rows: 14% 27% 10% 28% 21%; text-align: center;
@@ -465,6 +478,7 @@ h3 { font: bold 1.8em var(--title) }
   }
   #blackjack::before { background:linear-gradient(#100804 0 5%, transparent 12% 30%,#003025 min(76cqw,65cqh)) }
   .felt { inset: 9% 2% 0; grid-template-rows: 12% 25% 12% 29% 22% }
+  .pk-speech { left:24%; bottom:59%; max-width:43%; font-size:.91em; padding:.48em .6em }
   #dealer-row,.pk-title { margin-left:46% }
   .pk-title { transform:none; font-size:1.19em }
   .pk-title svg { width:1.65em }

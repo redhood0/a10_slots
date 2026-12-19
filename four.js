@@ -235,6 +235,7 @@ window.createFour = function (wallet) {
     if (!summary.hidden) showSummary();
   }
 
+  const signed = amount => amount > 0 ? '+' + amount : String(amount);
   function showSummary() {
     const { round, seats:players, order } = game;
     summary.innerHTML = `<div class="f-results">
@@ -245,12 +246,12 @@ window.createFour = function (wallet) {
         return `<div class="f-result ${s.status === 'bust' ? 'out' : ''}">
           <b>${engine.score(s)}</b>${portrait(i)}
           <div class="f-who"><span><small>${i ? 'AI' : '你'}</small> ${names[i]}</span>
-          <div>第 ${7 - s.reward} 名${s.status === 'bust' ? ' · 爆牌' : ''}</div></div>
+          <div>第 ${s.rank} 名${s.status === 'bust' ? ' · 爆牌' : ''}</div></div>
           <div class="f-final-cards">${s.cards.map(card).join('')}</div>
-          <strong class="f-reward r${i}"><svg viewBox="0 0 48 48"><use href="#gold-coin"/></svg>+${s.reward}</strong>
+          <strong class="f-reward r${i}"><svg viewBox="0 0 48 48"><use href="#gold-coin"/></svg>${signed(s.reward)}</strong>
         </div>`;
       }).join('')}
-      <div class="f-foot"><span>第 ${round} 轮结束　你获得 ${players[0].reward} 金币</span>
+      <div class="f-foot"><span>第 ${round} 轮结束　你的金币 ${signed(players[0].reward)}</span>
         <button data-next="home">返回大厅</button><button data-next="go">下一轮　▶</button>
       </div></div>`;
   }
@@ -345,11 +346,13 @@ window.createFour = function (wallet) {
         break;
       case 'end': {
         game.order = engine.settle(game.seats);
-        const reward = game.seats[0].reward;
-        wallet.changeCoins(reward);
+        const player = game.seats[0];
+        player.reward = Math.max(player.reward, -wallet.balance);
+        const reward = player.reward;
+        if (reward) wallet.changeCoins(reward);
         phase('summary', 0);
-        audio.play(reward === 6 ? 'win' : 'credit');
-        wallet.collect(reward,$('.r0'));
+        audio.play(['win', 'credit', 'close', 'loss'][player.rank - 1]);
+        if (reward > 0) wallet.collect(reward,$('.r0'));
         break;
       }
     }

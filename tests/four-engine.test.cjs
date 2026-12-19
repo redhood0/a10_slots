@@ -76,7 +76,8 @@ test('a voluntary stop preserves the hand and a bust ranks below any valid hand'
   assert.equal(draw(seats[0]), undefined);
   assert.deepEqual(seats[0].cards, ['4♥','7♣']);
   assert.deepEqual(settle(seats), [3,2,0,1]);
-  assert.deepEqual(seats.map(s => s.reward), [4,3,5,6]);
+  assert.deepEqual(seats.map(s => s.rank), [3,4,2,1]);
+  assert.deepEqual(seats.map(s => s.reward), [0,-100,20,80]);
   for (const seat of seats) {
     assert.equal('hp' in seat, false);
     assert.equal('loss' in seat, false);
@@ -91,7 +92,8 @@ test('tied winners share the top reward and skip the next place', () => {
   seats[3].cards = ['Q♥','8♣'];
   seats.forEach(s => { s.status = 'stand'; });
   assert.deepEqual(settle(seats), [0,1,3,2]);
-  assert.deepEqual(seats.map(s => s.reward), [6,6,3,4]);
+  assert.deepEqual(seats.map(s => s.rank), [1,1,4,3]);
+  assert.deepEqual(seats.map(s => s.reward), [80,80,-100,0]);
   const saved = JSON.parse(JSON.stringify(seats));
   assert.deepEqual(settle(saved), [0,1,3,2]);
   assert.deepEqual(saved, seats);
@@ -126,6 +128,10 @@ test('randomized rounds finish without duplicating or losing cards', () => {
     });
     const order = settle(seats);
     assert.deepEqual([...order].sort(), [0,1,2,3]);
-    assert.ok(order.every((i, rank) => seats[i].reward >= 6 - rank));
+    for (const i of order) {
+      const rank = order.findIndex(j => score(seats[j]) === score(seats[i]));
+      assert.equal(seats[i].rank, rank + 1);
+      assert.equal(seats[i].reward, [80,20,0,-100][rank]);
+    }
   }
 });

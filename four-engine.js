@@ -49,6 +49,7 @@
     return danger <= tolerance ? 'hit' : 'stand';
   }
 
+  const rewards = [80, 20, 0, -100];
   function settle(seats) {
     const values = seats.map(seat => {
       const total = score(seat);
@@ -58,7 +59,8 @@
     let rank = 0;
     order.forEach((i, position) => {
       if (position && values[i] !== values[order[position - 1]]) rank = position;
-      seats[i].reward = 6 - rank;
+      seats[i].rank = rank + 1;
+      seats[i].reward = rewards[rank];
     });
     return order;
   }

@@ -171,8 +171,8 @@
 .f-who small { display:inline; vertical-align:3px }
 .f-final-cards { display:flex; margin-left:auto; --cw:58px; --ch:74px; --spread:-36px; --span:360px; --gaps:10 }
 .f-final-cards .f-card { border:1px solid #aaa }
-.f-reward { display:flex; align-items:center; gap:30px; width:137px; font:24px Arial; background:#ffffff24; padding:6px 13px; border-radius:40px 0 0 40px }
-.f-reward svg { width:32px }
+.f-reward { display:flex; align-items:center; justify-content:space-between; gap:12px; width:137px; font:24px Arial; font-variant-numeric:tabular-nums; background:#ffffff24; padding:6px 13px; border-radius:40px 0 0 40px }
+.f-reward svg { width:32px; flex:none }
 .f-foot { margin:46px 0 4px; display:flex; align-items:center; justify-content:flex-end; gap:20px }
 .f-foot span { margin-right:auto; font-size:22px }
 .f-foot button { padding:15px 38px; background:#25262a; color:white; font-weight:bold; font-size:23px; border-radius:6px }

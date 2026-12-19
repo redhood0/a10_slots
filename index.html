@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="crickets.css">
   <link rel="stylesheet" href="four.css">
   <link rel="stylesheet" href="dice.css">
+  <link rel="stylesheet" href="pk-skills.css">
   <script defer src="sound.js"></script>
   <script defer src="blackjack.js"></script>
   <script defer src="four-engine.js"></script>
@@ -54,6 +55,33 @@
       </symbol>
       <symbol id="spark" viewBox="0 0 30 30">
         <path fill="#fff6c2" d="M15 0C16 13 17 14 30 15 17 16 16 17 15 30 14 17 13 16 0 15 13 14 14 13 15 0Z"/>
+      </symbol>
+      <symbol id="pk-eye" viewBox="0 0 32 32">
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 17Q16 1 30 17Q16 33 2 17ZM16 3v3M6 6l2 2M26 6l-2 2"/>
+          <circle cx="16" cy="17" r="5"/>
+          <circle cx="16" cy="17" r="2" fill="currentColor" stroke="none"/>
+        </g>
+      </symbol>
+      <symbol id="pk-vip" viewBox="0 0 32 32">
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+          <path d="M3 10l7 5 6-10 6 10 7-5-4 16H7ZM6 22h20"/>
+          <path fill="currentColor" stroke="none" d="M16 13l2.5 3.5L16 20l-2.5-3.5Z"/>
+          <circle cx="3" cy="10" r="1"/><circle cx="16" cy="5" r="1"/><circle cx="29" cy="10" r="1"/>
+        </g>
+      </symbol>
+      <symbol id="pk-swap" viewBox="0 0 32 32">
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="10" y="8" width="12" height="16" rx="2" transform="rotate(15 16 16)"/>
+          <path d="M3 18A13 13 0 0 1 17 3l-4-2m4 2-3 3M29 14a13 13 0 0 1-14 15l4 2m-4-2 3-3"/>
+          <path fill="currentColor" stroke="none" d="M17 12l2 5-4 3-2-5Z"/>
+        </g>
+      </symbol>
+      <symbol id="pk-deck" viewBox="0 0 32 32">
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12l16-9 12 7-16 9ZM2 17l12 7 16-9M2 22l12 7 16-9"/>
+          <path fill="currentColor" stroke="none" d="M11 12l6-4 4 2-6 4Z"/>
+        </g>
       </symbol>
     </defs>
   </svg>
@@ -139,6 +167,11 @@
         <div id="hands"></div>
         <div class="pk-controls"></div>
       </div>
+      <div class="pk-shoe" aria-label="发牌堆">
+        <div class="pk-top"></div>
+        <span class="score"></span>
+      </div>
+      <div class="pk-skills" aria-label="角色技能"></div>
       <button class="pk-help">玩法规则</button>
     </section>
     <section id="four" aria-label="21点四人场" hidden></section>
@@ -159,10 +192,20 @@
       <svg class="glint" aria-hidden="true"><use href="#spark"/></svg>
     </button>
   </template>
+  <dialog id="pk-skill" aria-labelledby="pk-skill-title">
+    <div class="panel">
+      <h2 id="pk-skill-title"></h2>
+      <p></p>
+      <div class="pk-options"></div>
+      <p class="pk-note"></p>
+      <div class="pk-buttons"></div>
+    </div>
+  </dialog>
   <dialog id="pk-rules" aria-labelledby="rules-title">
     <div class="panel">
       <h3 id="rules-title">21点 · 玩法规则</h3>
-      <p>每局用一副新洗的 52 张牌。A 算 1 或 11 点，J、Q、K 算 10 点。比荷官更接近 21 点就赢，超过 21 点立即输。</p>
+      <p>每局用一副新洗的 52 张牌。A 算 1 或 11 点，J、Q、K 算 10 点。未爆牌时点数大的一方获胜，默认上限为 21 点。</p>
+      <p>轮到你操作时可使用技能，每种每局限一次，费用计入最终净输赢。天眼查看下一张牌。VIP 特权将你本局所有手牌的上限提高到 26 点，荷官仍为 21 点。变牌从牌堆顶三张中选一张替换，另两张弃置，换出的 21 点不算黑杰克。</p>
       <p>要牌再拿一张，停牌结束该手。荷官不足 17 点必须补牌，软 17 也停牌。普通胜局净赢 1 倍，平局退回下注。起手 A 配 10 点牌为黑杰克，优先于普通 21 点，净赢 1.5 倍。</p>
       <p>前两张可加倍，再拿一张即停牌。同点数可追加等额下注分为两手，限分一次。分 A 每手只补一张。分牌后 21 点算普通胜局。</p>
       <p>荷官明牌为 A 可买保险，花费原注一半。荷官有黑杰克时保险净赢 2 倍，否则输掉保险。只使用模拟金币。返回大厅后可继续本局。</p>

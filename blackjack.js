@@ -35,9 +35,14 @@ window.createBlackjack = function (wallet) {
     }
   } catch {}
 
-  function score(cards) {
+  const limit = () => round?.vip ? 26 : 21;
+  const playerScore = cards => score(cards, limit());
+  const natural = r => !r.swap && r.hands.length === 1 &&
+    r.hands[0].cards.length === 2 && score(r.hands[0].cards) === 21;
+
+  function score(cards, cap = 21) {
     const sum = cards.reduce((s, c) => s + value(c), 0);
-    return sum <= 11 && cards.some(c => value(c) === 1) ? sum + 10 : sum;
+    return sum + 10 <= cap && cards.some(c => value(c) === 1) ? sum + 10 : sum;
   }
 
   function deal() {
@@ -62,7 +67,7 @@ window.createBlackjack = function (wallet) {
   function advance() {
     const r = round;
     r.index++;
-    while (r.index < r.hands.length && score(r.hands[r.index].cards) === 21) r.index++;
+    while (r.index < r.hands.length && playerScore(r.hands[r.index].cards) >= limit()) r.index++;
     if (r.index >= r.hands.length) r.phase = 'dealer';
   }
 
@@ -71,14 +76,13 @@ window.createBlackjack = function (wallet) {
     const house = score(r.dealer);
     const houseBJ = house === 21 && r.dealer.length === 2;
     let returned = houseBJ ? 3 * r.insurance : 0;
-    let cost = r.insurance;
+    let cost = r.insurance + (r.fees || 0);
     for (const hand of r.hands) {
-      const points = score(hand.cards);
-      const natural = points === 21 && hand.cards.length === 2 && r.hands.length === 1;
+      const points = playerScore(hand.cards);
       let rate;
-      if (points > 21) rate = -1;
-      else if (houseBJ) rate = natural ? 0 : -1;
-      else if (natural) rate = 1.5;
+      if (points > limit()) rate = -1;
+      else if (houseBJ) rate = natural(r) ? 0 : -1;
+      else if (natural(r)) rate = 1.5;
       else rate = house > 21 ? 1 : Math.sign(points - house);
       hand.net = hand.stake * rate;
       cost += hand.stake;
@@ -93,9 +97,8 @@ window.createBlackjack = function (wallet) {
 
   function dealerTurn() {
     const r = round;
-    const live = r.hands.some(h => score(h.cards) <= 21);
-    const natural = r.hands.length === 1 && r.hands[0].cards.length === 2 && score(r.hands[0].cards) === 21;
-    if (live && !natural && score(r.dealer) < 17) {
+    const live = r.hands.some(h => playerScore(h.cards) <= limit());
+    if (live && !natural(r) && score(r.dealer) < 17) {
       r.dealer.push(r.deck.pop());
       audio.play('toggle');
     } else settle();
@@ -103,21 +106,36 @@ window.createBlackjack = function (wallet) {
     if (r.phase === 'done' && r.net > 0) wallet.collect(r.net, $('.pk-prize'));
   }
 
-  function update() {
+  function update(mode = 'play') {
     clearTimeout(timeout);
     try {
       if (round && round.phase !== 'done') localStorage.setItem(key, JSON.stringify(round));
       else localStorage.removeItem(key);
     } catch {}
-    const previous = new Set(Array.from(table.querySelectorAll('.playing-card'), el => el.dataset.card));
+    const previous = new Set(mode === 'deal' ? [] :
+      Array.from(table.querySelectorAll('.felt .playing-card'), el => el.dataset.card));
     render();
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (mode !== 'resume' && round && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const from = $('.pk-top').getBoundingClientRect();
+      const players = [...document.querySelectorAll('#hands .playing-card')];
+      const dealer = [...document.querySelectorAll('#dealer-row .playing-card')];
+      const order = mode === 'deal' ? [players[0], dealer[0], players[1], dealer[1]] : [...players, ...dealer];
       let delay = 0;
-      for (const el of table.querySelectorAll('.playing-card')) {
+      for (const el of order) {
         if (previous.has(el.dataset.card)) continue;
-        el.animate([{ transform: 'translate(45%, -40%) rotate(10deg)', opacity: 0 },
-          { transform: 'none', opacity: 1 }], { duration: 210, delay, easing: 'ease-out', fill: 'backwards' });
-        delay += 55;
+        if (el === dealer[1] && previous.has(undefined)) {
+          el.animate([{ transform:'rotateY(90deg)' }, { transform:'none' }], 220);
+          continue;
+        }
+        const to = el.getBoundingClientRect();
+        const dx = from.x + (from.width - to.width) / 2 - to.x;
+        const dy = from.y + (from.height - to.height) / 2 - to.y;
+        el.animate([
+          { transform: `translate(${dx}px,${dy}px) scale(${from.width / to.width}) rotate(9deg)`, opacity:0 },
+          { opacity:1, offset:.12 },
+          { transform:'translate(0,0) scale(1) rotate(0deg)', opacity:1 }
+        ], { duration:320, delay, easing:'cubic-bezier(.22,.68,.32,1)', fill:'backwards' });
+        delay += 95;
       }
     }
     if (round?.phase === 'dealer' && !table.hidden) timeout = setTimeout(dealerTurn, 640);
@@ -138,10 +156,11 @@ window.createBlackjack = function (wallet) {
     if (action === 'stand') return advance();
     if (action === 'split') {
       if (!wallet.changeCoins(-bet)) return;
-      r.hands.push({ cards: [cards.pop(), r.deck.pop()], stake: bet });
+      const second = cards.pop();
       cards.push(r.deck.pop());
+      r.hands.push({ cards: [second, r.deck.pop()], stake: bet });
       if (value(cards[0]) === 1) r.phase = 'dealer';
-      else if (score(cards) === 21) advance();
+      else if (playerScore(cards) >= limit()) advance();
       return;
     }
     if (action === 'double') {
@@ -149,9 +168,10 @@ window.createBlackjack = function (wallet) {
       hand.stake *= 2;
     }
     cards.push(r.deck.pop());
-    if (score(cards) >= 21 || action === 'double') advance();
+    if (playerScore(cards) >= limit() || action === 'double') advance();
   }
 
+  const cardName = c => ['黑桃','红桃','方块','梅花'][Math.floor(c / 13)] + ranks[c % 13];
   function card(c) {
     if (c === null) return '<span class="playing-card back" aria-label="暗牌">♠</span>';
     const suit = Math.floor(c / 13);
@@ -159,7 +179,7 @@ window.createBlackjack = function (wallet) {
     const face = ranks[c % 13];
     const corner = '<b>' + face + '<br>' + symbol + '</b>';
     return '<span data-card="' + c + '" class="playing-card suit-' + suit + '" aria-label="' +
-      ['黑桃','红桃','方块','梅花'][suit] + face + '">' + corner + '<i>' + symbol + '</i>' + corner + '</span>';
+      cardName(c) + '">' + corner + '<i>' + symbol + '</i>' + corner + '</span>';
   }
 
   function row(cards, label, active = false) {
@@ -175,16 +195,94 @@ window.createBlackjack = function (wallet) {
     let title = r.net > 0 ? '你赢了' : r.net < 0 ? '本局落败' : '平局';
     if (r.hands.length === 1) {
       const cards = r.hands[0].cards;
-      if (score(cards) > 21) title = '你爆牌了';
+      if (playerScore(cards) > limit()) title = '你爆牌了';
       else if (score(r.dealer) > 21) title = '荷官爆牌';
       else if (score(r.dealer) === 21 && r.dealer.length === 2) title = '荷官黑杰克';
-      else if (score(cards) === 21 && cards.length === 2) title = '黑杰克';
+      else if (natural(r)) title = '黑杰克';
     } else title = '两手合计';
     return title;
   }
 
+  const skills = {
+    eye: { name:'天眼', fee:10, text:'看清牌堆顶的下一张牌，再决定要牌还是停牌。牌被取走前持续可见。' },
+    vip: { name:'VIP特权', fee:50, text:'本局你的爆牌上限提高到 26 点，分牌后两手都生效。荷官上限仍为 21 点。' },
+    swap: { name:'变牌', fee:30, text:'先选一张当前手牌。付费后必须从牌堆顶三张中选一张替换，其余两张弃置。' }
+  };
+  const skillDialog = $('#pk-skill');
+  const icon = id => '<svg aria-hidden="true"><use href="#pk-' + id + '"/></svg>';
+  const revealed = r => r?.eye && r.seen === r.deck.at(-1);
+  function renderSkills(r) {
+    $('.pk-top').innerHTML = revealed(r) ? card(r.seen) : card(null);
+    $('.pk-shoe .score').innerHTML = icon(revealed(r) ? 'eye' : 'deck') + (r?.deck.length ?? 52) + ' 张';
+    $('.pk-skills').innerHTML = Object.entries(skills).map(([id, skill]) => {
+      const active = (id === 'vip' && r?.vip) || (id === 'eye' && revealed(r));
+      const price = active ? '已启用' : r?.[id] ? '已使用' : skill.fee + ' 金币';
+      return '<button data-skill="' + id + '" class="' + (active ? 'active' : '') + '">' +
+        icon(id) + '<span>' + skill.name + '</span><small>' + price + '</small></button>';
+    }).join('');
+  }
+
+  function showSkill(id) {
+    const r = round;
+    const skill = skills[id];
+    const pending = r?.pendingSwap;
+    const options = $('.pk-options');
+    const note = $('.pk-note');
+    const buttons = $('.pk-buttons');
+    $('#pk-skill-title').innerHTML = icon(id) + skill.name;
+    $('#pk-skill p').textContent = pending ? '点选一张新牌完成替换，另外两张将弃置。' : skill.text;
+    const reason = r?.[id] ? '本局已使用' : r?.phase !== 'play' ? '轮到你操作时可以使用' :
+      wallet.balance < skill.fee ? '金币不足' : '';
+    const pick = id === 'swap' && !reason;
+    const hand = r?.hands[r.index];
+    let selected;
+    const choices = pending ? pending.cards : pick ? hand.cards : [];
+    options.innerHTML = choices.map((c, i) => '<button data-pick="' + i + '">' + card(c) + '</button>').join('');
+    note.textContent = pending ? '将换掉 ' + cardName(hand.cards[pending.index]) :
+      reason || (pick ? '请选择要换掉的手牌' : '每局限用一次');
+    buttons.innerHTML = pending ? '' : action('cancel', reason ? '知道了' : '取消', false, 'dark') +
+      (reason ? '' : action('use', '使用 · ' + skill.fee + ' 金币', pick));
+    options.onclick = e => {
+      const button = e.target.closest('[data-pick]');
+      if (!button) return;
+      selected = Number(button.dataset.pick);
+      if (pending) {
+        hand.cards[pending.index] = choices[selected];
+        delete r.pendingSwap;
+        if (playerScore(hand.cards) >= limit()) advance();
+        skillDialog.close();
+        audio.play('toggle');
+        update();
+      } else {
+        for (const el of options.children) el.classList.toggle('selected', el === button);
+        buttons.querySelector('[data-act=use]').disabled = false;
+      }
+    };
+    buttons.onclick = e => {
+      if (e.target.dataset.act === 'cancel') return skillDialog.close();
+      if (e.target.dataset.act !== 'use' || reason || r[id] || r.phase !== 'play') return;
+      if (!wallet.changeCoins(-skill.fee)) return showSkill(id);
+      r.fees = (r.fees || 0) + skill.fee;
+      r[id] = true;
+      if (id === 'eye') r.seen = r.deck.at(-1);
+      if (id === 'swap') r.pendingSwap = { index:selected, cards:r.deck.splice(-3).reverse() };
+      if (id === 'vip' && playerScore(hand.cards) === limit()) advance();
+      audio.play('select');
+      update();
+      if (r.pendingSwap) showSkill('swap');
+      else skillDialog.close();
+    };
+    if (!skillDialog.open) skillDialog.showModal();
+  }
+  skillDialog.oncancel = e => { if (round?.pendingSwap) e.preventDefault(); };
+  $('.pk-skills').onclick = e => {
+    const button = e.target.closest('[data-skill]');
+    if (button) showSkill(button.dataset.skill);
+  };
+
   function render() {
     const r = round;
+    renderSkills(r);
     const status = $('.pk-status');
     const dealer = $('#dealer-row');
     const hands = $('#hands');
@@ -205,7 +303,7 @@ window.createBlackjack = function (wallet) {
     hands.innerHTML = r.hands.map((h, i) => {
       const name = r.hands.length === 1 ? '你' : '第' + (i + 1) + '手';
       const caption = phase === 'done' ? signed(h.net) : '注 ' + fmt(h.stake);
-      return row(h.cards, name + ' · ' + score(h.cards) + ' 点　' + caption, phase === 'play' && r.index === i);
+      return row(h.cards, name + ' · ' + playerScore(h.cards) + (r.vip ? '/26' : ' 点') + '　' + caption, phase === 'play' && r.index === i);
     }).join('');
     if (phase === 'insurance') {
       status.textContent = '荷官明牌为 A · 是否买保险？';
@@ -220,7 +318,7 @@ window.createBlackjack = function (wallet) {
       status.textContent = '荷官开牌';
       controls.innerHTML = '';
     } else {
-      status.textContent = result(r);
+      status.textContent = result(r) + (r.fees ? ' · 技能费 ' + r.fees : '');
       const prize = document.createElement('span');
       prize.className = 'pk-prize';
       prize.textContent = r.net ? signed(r.net) + ' 金币' : '不输不赢';
@@ -242,7 +340,7 @@ window.createBlackjack = function (wallet) {
       round = null;
     }
     else play(id);
-    update();
+    update(id);
   });
   $('#hands').addEventListener('click', e => {
     if (!e.target.dataset.chip) return;
@@ -273,8 +371,9 @@ window.createBlackjack = function (wallet) {
         round = null;
         bet = 100;
       }
-      update();
+      update('resume');
       exit.focus({ preventScroll: true });
+      if (round?.pendingSwap) showSkill('swap');
     },
     refresh() { if (!table.hidden) render(); }
   };

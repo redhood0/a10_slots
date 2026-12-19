@@ -379,6 +379,18 @@ h3 { font: bold 1.8em var(--title) }
   background: linear-gradient(#10050380, transparent 17%, transparent 73%, #00181388),
     url('assets/dealer-pearl.png') 16% 16% / cover no-repeat;
 }
+.pk-shoe {
+  position:absolute; top:27.5%; left:91%; transform:translate(-50%,-50%);
+  display:grid; justify-items:center; gap:.78em; --w:min(6.2cqw,11cqh);
+  pointer-events:none;
+}
+.pk-top {
+  width:var(--w); border-radius:.4em;
+  box-shadow:0 .12em #9c5c29,0 .21em #fff0bf,0 .31em #87431a,0 .41em #ffe4a3,0 .7em .65em #130604cc;
+}
+.pk-shoe .score { display:flex; align-items:center; gap:.3em; font-size:.78em }
+.pk-shoe svg { width:1.2em; height:1.2em; color:#ffd88c }
+#dealer-row { margin-inline:17% }
 .pk-speech {
   position:absolute; top:28%; left:28%; transform:translateY(-50%);
   width:max-content; max-width:19%; padding:.58em .85em; text-align:center;
@@ -483,6 +495,9 @@ h3 { font: bold 1.8em var(--title) }
   .pk-speech { left:72%; top:14.5%; transform:translate(-50%,-50%); max-width:46%; font-size:.91em; padding:.38em .6em }
   .pk-speech:not(:empty) + .felt .pk-title { visibility:hidden }
   #dealer-row,.pk-title { margin-left:46% }
+  #dealer-row { margin-inline:44% 16% }
+  .pk-shoe { left:92%; top:31%; --w:min(9.6cqw,8cqh); gap:.65em }
+  .pk-shoe .score { padding:.15em .45em; font-size:.66em }
   .pk-title { transform:none; font-size:1.19em }
   .pk-title svg { width:1.65em }
   .pk-cards { --w:min(15cqw,12cqh) }

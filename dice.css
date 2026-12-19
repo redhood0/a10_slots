@@ -265,9 +265,50 @@
     inset 0 0 0 .13em #f1ca87,inset 0 0 0 .5em #301307,inset 0 0 0 .6em #b98446,inset 0 1em 2em #001712c9;
 }
 #dice[data-mode=cup] .dc-stage { margin-top:12cqh }
+.dc-speech {
+  position:absolute; top:18%; left:max(40%,calc(30% + 20cqh)); transform:translateY(-50%);
+  width:max-content; padding:.6em 1em; font-weight:600; color:#542110;
+  background:linear-gradient(#fff9e8,#ffe2ac); border:2px solid #dca049;
+  border-radius:1em; box-shadow:0 .2em .6em #17060066; pointer-events:none;
+}
+.dc-speech:empty { display:none }
+.dc-speech::before {
+  content:""; position:absolute; top:50%; left:0; width:.72em; height:.72em;
+  background:#ffedca; border:solid #dca049; border-width:2px 0 0 2px;
+  transform:translate(-50%,-50%) rotate(-45deg);
+}
+.dc-skills { font-weight:600 }
+.dc-skills .later :is(svg,small,span:not(.pk-tip)) { opacity:.66 }
+.dc-skills .pk-skills button:is(:hover,:focus-visible) { background:#243e4e }
+.dc-skill-dialog {
+  background:radial-gradient(ellipse at top,#19584f,#052b28 80%);
+  max-height:94dvh; overflow:auto;
+}
+.dc-skill-dialog .panel { width:min(27em,92vw); padding:1.4em 1em 1.6em }
+.dc-skill-dialog h3,.dc-view,.dc-faces { display:flex; align-items:center; justify-content:center }
+.dc-skill-dialog h3 { gap:.4em; font-size:1.5em }
+.dc-skill-dialog h3 svg { width:1.35em; height:1.35em }
+.dc-skill-dialog p { margin:.85em 0; letter-spacing:.02em }
+.dc-skill-dialog .pk-note { color:#ffdc86; font-size:.9em }
+.dc-skill-dialog .pk-action { padding:.6em 1em }
+.dc-view,.dc-faces { gap:min(2vw,.85em) }
+.dc-view {
+  padding:1.1em 0; border-radius:1em; border:1px solid #65e7db66;
+  background:radial-gradient(ellipse,#28817780,#072527bb);
+  box-shadow:inset 0 0 1.2em #2afff820;
+}
+.dc-view svg { width:min(4em,16vw,14dvh) }
+.dc-faces { margin-top:1.2em }
+.dc-faces svg { width:min(2.9em,11vw,10dvh) }
+.dc-faces button:disabled,.dc-omitted { opacity:.42 }
+.dc-skill-dialog button[aria-pressed] { border-radius:20% }
+.dc-skill-dialog button[aria-pressed=true] { outline:.16em solid #ffcf56; outline-offset:.15em }
 @media (max-aspect-ratio:6/5) {
   #dice[data-mode=cup] .dc-table { --rail:35% }
-  #dice[data-mode=cup] .dc-dealer { left:50%; top:16%; height:27% }
+  #dice[data-mode=cup] .dc-dealer { left:30%; top:16%; height:27% }
+  .dc-speech { left:55%; top:24%; max-width:42%; text-align:center; text-wrap:balance; font-size:.95em }
+  .dc-skills.pk-skill-dock { bottom:1.4%; font-size:min(3.35cqw,2cqh) }
+  #dice[data-mode=cup] .dc-play { bottom:8% }
   #dice[data-mode=cup] .dc-stage { margin-top:21cqh }
 }
 @media (6/5 < aspect-ratio <= 8/5) {

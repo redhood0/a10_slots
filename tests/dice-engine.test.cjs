@@ -2,7 +2,29 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { roll, sicbo, categories, scores, totals } = require('../dice-engine.js');
+const { roll, rollCup, sicbo, categories, scores, totals } = require('../dice-engine.js');
+
+test('cup skills stack without changing the next roll', t => {
+  t.mock.method(Math, 'random', () => 0);
+  assert.deepEqual(rollCup(false, true), [6,1,1]);
+  assert.deepEqual(rollCup(true, false), [1,1,1,1]);
+  assert.deepEqual(rollCup(true, true), [6,1,1,1]);
+  assert.deepEqual(rollCup(), [1,1,1]);
+});
+
+test('four dice pay once on the best three for each wager', () => {
+  for (let i = 0; i < 6 ** 4; i++) {
+    const dice = Array.from({length:4}, (_, j) => 1 + Math.floor(i / 6 ** j) % 6);
+    for (const bet of ['small','big','triple']) {
+      const options = dice.map((_, k) => sicbo(dice.filter((_, j) => j !== k), bet, 100));
+      const {excluded, ...result} = sicbo(dice, bet, 100);
+      assert.deepEqual(result, options[excluded]);
+      assert.equal(result.payout, Math.max(...options.map(o => o.payout)));
+    }
+  }
+  assert.equal(sicbo([6,2,2,2], 'triple', 100).excluded, 0);
+  assert.equal(sicbo([2,2,2,6], 'small', 100).excluded, 2);
+});
 
 test('each die uses its own draw and all six faces have equal intervals', t => {
   const draws = [0, 1/6, 2/6, 3/6, 4/6, 5/6, 1 - Number.EPSILON];

@@ -165,7 +165,7 @@ window.createDiceModel = function (container) {
   const scatter=[[-2.38,-.58],[-1.92,1.92],[-.49,.66],[.93,-.5],[1.98,1.81]];
   let landings=[];
   let lastW,lastH;
-  function paint({values,held=[],motion='',t=1,open=false,rolls,places,previous,previousValues}) {
+  function paint({values,excluded=-1,held=[],motion='',t=1,open=false,rolls,places,previous,previousValues}) {
     const yacht=values.length===5;
     const w=container.clientWidth,h=container.clientHeight;
     if (!w || !h) return;
@@ -189,7 +189,9 @@ window.createDiceModel = function (container) {
     cup.position.set(.58*Math.sin(swing)*shake-2.3*lift*lift, .04+shake*(.28+.16*Math.abs(Math.sin(swing)))+lift*6, .18*shake*Math.cos(swing));
     cup.rotation.set(.09*shake*Math.cos(swing),.16*shake*Math.sin(swing)+.34*lift,.18*shake*Math.sin(swing)+lift*.33);
     cupShade.position.x=cup.position.x;cupShade.material.opacity=.9-.89*lift-.18*shake;
-    const classic=[[-.64,.38,.13],[0,-.71,-.16],[.64,.38,-.12]];
+    const classic=values.length===4
+      ?[[-.59,-.75,.09],[.59,-.75,-.08],[-.59,.75,-.1],[.59,.75,.12]]
+      :[[-.64,.38,.13],[0,-.71,-.16],[.64,.38,-.12]];
     const rolling=yacht&&motion==='roll';
     const pouring=yacht&&(!rolls||rolling);
     const phase=(start,end)=>ease(clamp((t-start)/(end-start)));
@@ -208,10 +210,11 @@ window.createDiceModel = function (container) {
     const mix=(x,y,u)=>x+(y-x)*u;
     const free=yacht?held.map((v,i)=>v?-1:i).filter(i=>i>=0):[];
     dice.forEach(({body,shade},i)=>{
-      body.visible=shade.visible=yacht || (i<3 && lift>.02);
+      body.visible=shade.visible=yacht || (i<values.length && lift>.02);
       if(!body.visible)return;
       let [x,z,yaw]=yacht?[places[i].x,places[i].z,0]:classic[i];
       let size=yacht?(places[i].rack?.96:1.09):.94;
+      if(i===excluded) size-=.28*zoom;
       let y=size/2,spin=0,face=values[i];
       if(yacht&&motion==='hold'){
         const u=ease(t);

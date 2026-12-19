@@ -19,7 +19,28 @@
     return Array.from({ length: n }, () => 1 + Math.floor(Math.random() * 6));
   }
 
-  function sicbo([a, b, c], choice, stake) {
+  function rollCup(extra, six) {
+    const dice = roll(extra ? 4 : 3);
+    if (six) dice[Math.floor(Math.random() * dice.length)] = 6;
+    return dice;
+  }
+
+  function sicbo(values, choice, stake) {
+    if (values.length === 4) {
+      // Prefer a winning trio, then retain a six when possible.
+      let best, priority = -1;
+      for (let excluded = 3; excluded >= 0; excluded--) {
+        const trio = values.filter((_, i) => i !== excluded);
+        const result = sicbo(trio, choice, stake);
+        const score = (result.won ? 2 : 0) + (trio.includes(6) ? 1 : 0);
+        if (score > priority) {
+          best = { ...result, excluded };
+          priority = score;
+        }
+      }
+      return best;
+    }
+    const [a, b, c] = values;
     const sum = a + b + c;
     const outcome = a === b && b === c ? 'triple' : sum <= 10 ? 'small' : 'big';
     const won = choice === outcome;
@@ -69,7 +90,7 @@
     return { stake, payout, net: payout - stake };
   }
 
-  const engine = { rounds, yachtTarget, multipliers, yachtBet, roll, sicbo, categories, scores, totals };
+  const engine = { rounds, yachtTarget, multipliers, yachtBet, roll, rollCup, sicbo, categories, scores, totals };
   if (typeof window !== 'undefined') window.DiceEngine = engine;
   if (typeof module !== 'undefined') module.exports = engine;
 })();

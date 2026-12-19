@@ -24,17 +24,21 @@ window.createDice = function (wallet) {
     const saved=JSON.parse(localStorage.getItem(key))??{cup:JSON.parse(localStorage.getItem('slots.dice.v1'))?.cup};
     if (saved) {
       const {cup:c,yacht:y}=saved;
-      if (c&&valid(c.values,3)&&c.phase==='covered'&&stakes.includes(c.stake)&&Object.hasOwn(bets,c.choice)) cup=c;
+      if (c&&stakes.includes(c.stake)&&Object.hasOwn(bets,c.choice)) {
+        if(c.phase==='covered'&&valid(c.values,c.extra?4:3)) cup=c;
+        if(c.phase==='bet'&&(c.extra||c.six)) cup={...blankCup(),choice:c.choice,stake:c.stake,extra:!!c.extra,six:!!c.six};
+      }
       if (y&&valid(y.values,5)&&Array.isArray(y.held)&&y.held.length===5&&y.held.every(h=>typeof h==='boolean')&&
         [0,1,2,3].includes(y.rolls)&&y.sheet&&Object.entries(y.sheet).every(([k,n])=>engine.categories.some(a=>a.id===k)&&Number.isInteger(n)&&n>=0&&n<=50)) yacht=y;
       if(Number.isInteger(saved.best)&&saved.best>0) best=saved.best;
     }
   } catch {}
+  const ongoingCup=()=>cup.phase==='covered'||(cup.phase==='bet'&&(cup.extra||cup.six));
   const ongoingYacht=()=>!engine.totals(yacht.sheet).over && (yacht.rolls || Object.keys(yacht.sheet).length);
   function save(){
     try {
       localStorage.setItem(key,JSON.stringify({
-        cup:cup.phase==='covered'?cup:undefined,
+        cup:ongoingCup()?cup:undefined,
         yacht:ongoingYacht()?yacht:undefined,
         best
       }));
@@ -85,11 +89,13 @@ window.createDice = function (wallet) {
   const status=$('.dc-info');
   const sheet=$('.dc-score');
   const holds=$('.dc-holds');
+  const skills=window.createCupSkills(root,wallet,()=>cup,()=>{save();paint();});
   function title(text) { return wing+'<b>'+text+'</b>'+wing; }
   function action(id,text,disabled=false) {
     return `<button class="dc-action" data-do="${id}" ${disabled?'disabled':''}>${text}</button>`;
   }
   function chooseMode(next) {
+    skills.hide();
     cancelAnimationFrame(frame);
     motion=''; progress=1;
     wallet.finishCollection();
@@ -98,7 +104,7 @@ window.createDice = function (wallet) {
     $('.dc-welcome').hidden=next!=='menu';
     $('.dc-table').hidden=next==='menu';
     if(next==='menu') {
-      if(cup.phase!=='covered') cup=blankCup();
+      if(!ongoingCup()) cup=blankCup();
       if(!ongoingYacht()) yacht=blankYacht();
       $('[data-mode=cup] small').textContent=cup.phase==='covered'?'继续上局 · 等你开盅':'猜大小，亲手揭盅';
       const {filled}=engine.totals(yacht.sheet);
@@ -111,6 +117,7 @@ window.createDice = function (wallet) {
     }
     selected=null;
     $('.dc-heading').innerHTML=title(next==='cup'?'经典骰宝':'快艇骰子');
+    if(next==='cup')skills.say('welcome');
     paint();
   }
   let previous,previousValues;
@@ -119,8 +126,10 @@ window.createDice = function (wallet) {
     if(root.hidden||mode==='menu')return;
     const open=mode==='cup'&&cup.phase==='done';
     const values=mode==='cup'?cup.values:yacht.values;
-    if(model) return model.paint({values,held:mode==='yacht'?yacht.held:[],motion,t:progress,open,rolls:yacht.rolls,previous,previousValues,places:mode==="yacht"?places():null});
+    const excluded=mode==='cup'?(cup.result?.excluded??-1):-1;
+    if(model) return model.paint({values,excluded,held:mode==='yacht'?yacht.held:[],motion,t:progress,open,rolls:yacht.rolls,previous,previousValues,places:mode==="yacht"?places():null});
     if(mode==='yacht'){
+      delete stage.dataset.state;
       stage.style.transform="";
       stage.innerHTML=places().map(({x,z},i)=>{
         const p=motion==='roll'&&!yacht.held[i]?1-progress:0;
@@ -130,10 +139,10 @@ window.createDice = function (wallet) {
     }
     // Software fallback for browsers where WebGL is unavailable.
     const covered=mode==='cup'&&!open&&(motion!=='lift'||progress<.64);
-    const state=covered?'cup':motion==='roll'?'roll':values.join('');
+    const state=covered?'cup':values.join('')+':'+excluded;
     if(stage.dataset.state!==state){
       stage.dataset.state=state;
-      stage.innerHTML=covered?miniCup:values.map(n=>'<b>'+'⚀⚁⚂⚃⚄⚅'[n-1]+'</b>').join('');
+      stage.innerHTML=covered?miniCup:values.map((n,i)=>'<b class="'+(i===excluded?'dc-omitted':'')+'">'+'⚀⚁⚂⚃⚄⚅'[n-1]+'</b>').join('');
     }
     stage.style.transform=motion==='shake'?'translateX('+Math.sin(progress*22)*5+'%)':
       motion==='lift'&&covered?'translateY('+(-progress*115)+'%)':motion==='roll'?'translateY('+(-Math.abs(Math.sin(progress*10))*12)+'%)':'';
@@ -150,7 +159,8 @@ window.createDice = function (wallet) {
       finish();
       paint();
       if(name==='lift'){
-        const result=engine.sicbo(cup.values,cup.choice,cup.stake);
+        const result=cup.result;
+        skills.say(result.won?'win':'loss');
         sound.play(result.won?'win':'loss');
         if(result.won)wallet.collect(result.net,$('.dc-profit'));
       }
@@ -170,27 +180,31 @@ window.createDice = function (wallet) {
     const {choice,stake,phase,values}=cup;
     const mark=bets[choice]+' · '+fmt(stake)+' 金币';
     root.dataset.cup=phase;
+    skills.render(motion);
     if(motion){
       status.textContent={shake:'摇盅中…',lift:'开盅！',down:'准备下一局…'}[motion];
       controls.innerHTML='<div class="dc-ticket">已选　'+mark+'</div>';
     } else if (phase==='bet') {
-      status.textContent='请选择押注区域和筹码';
+      status.textContent=skills.active()||'请选择押注区域和筹码';
       controls.innerHTML=`<div class="dc-bets">${Object.entries(bets).map(([id,label],i)=>
         `<button data-bet="${id}" aria-pressed="${choice===id}"><b>${label}</b><span>${['4 – 10 点','三枚同点','11 – 17 点'][i]}<small>${i===1?'1 赔 24':'1 赔 1'}</small></span></button>`).join('')}</div>
         <div class="dc-wager"><div class="dc-chips">${stakes.map((n,i)=>`<button data-chip="${n}" style="--chip:${['#316fa0','#06876c','#b83232','#73418b','#26253b'][i]}" aria-pressed="${n===stake}">${n}</button>`).join('')}</div>
         ${wallet.balance>=stake?action('shake','下注 '+fmt(stake)+' · 摇盅'):action('topup','余额不足 · 去充值')}</div>`;
     } else if (phase==='covered') {
       status.innerHTML='<span class="dc-ticket">已押　'+mark+'</span>';
-      controls.innerHTML=action('lift','点击开盅')+'<small>也可以直接点击骰盅</small>';
+      controls.innerHTML=action('lift','点击开盅')+'<small>'+(cup.changed?'已改点':cup.sight?'已透视 · 可改一枚':'开盅前可用特异功能')+'</small>';
     } else {
-      const r=engine.sicbo(values,choice,stake);
-      status.innerHTML=`<span>${values.join(' + ')} = ${r.sum} 点　${bets[r.outcome]}</span><strong class="dc-profit ${r.won?'':'loss'}">${r.won?'+':''}${fmt(r.net)} 金币</strong>`;
-      controls.innerHTML='<div class="dc-ticket">本局押'+mark+'</div>'+action('again','再来一局');
+      const r=cup.result;
+      const counted=values.filter((_,i)=>i!==r.excluded);
+      status.innerHTML=`<span>${counted.join(' + ')} = ${r.sum} 点　${bets[r.outcome]}</span><strong class="dc-profit ${r.won?'':'loss'}">${r.won?'+':''}${fmt(r.net)} 金币</strong>`;
+      const omitted=values.length===4?' · '+values[r.excluded]+' 点未计入':'';
+      controls.innerHTML='<div class="dc-ticket">本局押'+mark+omitted+'</div>'+action('again','再来一局');
     }
   }
   function shake() {
     if(cup.phase!=='bet'||!wallet.changeCoins(-cup.stake))return;
-    cup.values=engine.roll(3);
+    skills.say();
+    cup.values=engine.rollCup(cup.extra,cup.six);
     cup.phase='covered';
     save();
     sound.play('diceShake');
@@ -198,9 +212,10 @@ window.createDice = function (wallet) {
   }
   function lift(){
     if(cup.phase!=='covered')return;
+    cup.result=engine.sicbo(cup.values,cup.choice,cup.stake);
     sound.play('cupLift');
     animate('lift',1120,()=>{
-      const {payout}=engine.sicbo(cup.values,cup.choice,cup.stake);
+      const {payout}=cup.result;
       cup.phase='done';
       if(payout)wallet.changeCoins(payout);
       save();
@@ -306,6 +321,8 @@ window.createDice = function (wallet) {
       ${classic?`
       <p>选择小、围骰或大，再选筹码，点击「下注 · 摇盅」。骰盅停稳后，亲手点击盅身或开盅按钮揭晓结果。</p>
       <p>三骰合计 4 至 10 点为小，11 至 17 点为大，押中净赢 1 倍。三颗同点为围骰，大小都输，押中围骰净赢 24 倍。</p>
+      <p>下注前可叠加「多一枚」和「六六大顺」。四骰只计三枚，优先选能押中的组合。六六大顺保证摇出至少一个 6。</p>
+      <p>摇完后、开盅前，可用「特异功能」查看全部骰子，任选一枚改点。每种技能每局限用一次，使用时扣费。</p>
       <p>只使用大厅模拟金币。下注后即扣筹码，开盅后结算。中途离开会保留这局。</p>`:`
       <p>共 ${rounds} 轮，每轮最多掷 3 次。点击盘中的骰子移入上方保留槽，再次点击可取消。每次只重掷未保留的骰子。</p>
       <p>掷过一次就能计分。选一栏查看规则，再确认记分。每栏只能用一次，不符合牌型也可记 0 分。</p>
@@ -317,6 +334,7 @@ window.createDice = function (wallet) {
     rules.showModal();
   }
   function close() {
+    skills.hide();
     cancelAnimationFrame(frame);
     motion='';
     wallet.finishCollection();
@@ -326,6 +344,7 @@ window.createDice = function (wallet) {
     sound.play('close');
   }
   root.addEventListener('click',e=>{
+    if(e.target.closest('.dc-skills, .dc-skill-dialog'))return;
     const btn=e.target.closest('button');
     if(!btn||btn.disabled)return;
     const data=btn.dataset;
@@ -339,7 +358,7 @@ window.createDice = function (wallet) {
       if(data.do==='lift')return lift();
       if(data.do==='again'&&cup.phase==='done'){
         wallet.finishCollection();
-        cup.phase='bet';
+        cup={...blankCup(),stake:cup.stake,choice:cup.choice,values:cup.values};
         save();
         return animate('down',510,()=>sound.play('cupDown'));
       }
@@ -368,6 +387,7 @@ window.createDice = function (wallet) {
   });
   document.addEventListener('keydown',e=>{
     if(root.hidden||e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+    if(skills.dismiss())return;
     if(mode==='menu') close();
     else chooseMode('menu');
   });

@@ -9,6 +9,7 @@ const embed = file => {
 };
 const scripts = [];
 const html = read('index.html')
+  .replace(/assets\/[\w-]+\.m4a/g, file => 'data:audio/mp4;base64,' + read(file, 'base64'))
   .replace(/assets\/[\w-]+\.mp3/g, file => 'data:audio/mpeg;base64,' + read(file, 'base64'))
   .replace(/ *<link rel="preload".*?>\r?\n/g, '')
   .replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g, (_, file) => '<style>\n' + read(file) + '\n</style>')

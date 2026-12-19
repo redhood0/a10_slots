@@ -19,7 +19,7 @@
 
   function syncMusic() {
     music.setAttribute('aria-pressed', musicEnabled);
-    music.title = (musicEnabled ? '关闭' : '开启') + '背景音乐《霓虹慢步》';
+    music.title = (musicEnabled ? '关闭' : '开启') + '背景音乐《赌场职业 · Lo-fi Hip Hop》';
     if (!musicEnabled || document.hidden) theme.pause();
     else if (theme.paused) {
       theme.play().catch(error => {

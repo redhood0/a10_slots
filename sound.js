@@ -147,7 +147,7 @@
       } else {
         // Each die slows and settles at a slightly different time.
         [0, .085, .148, .205, .279, .38, .52].forEach((time, bounce) => {
-          impact(die * .032 + time * (1 + die * .09), 1 - bounce * .135, pitch);
+          impact(.74 + die * .058 + time * (1 + die * .09), 1 - bounce * .135, pitch);
         });
       }
     }

@@ -1,5 +1,14 @@
 'use strict';
 
+// Shared by the camera and hit targets. The tray measures 8 by 7 units.
+window.yachtPlaces = (values,held,final) => {
+  const order=values.map((_,i)=>i).sort((a,b)=>values[a]-values[b]||a-b);
+  const rack=order.filter(i=>final||held[i]), loose=order.filter(i=>!rack.includes(i));
+  return values.map((_,i)=>rack.includes(i)
+    ? {x:(rack.indexOf(i)-2)*1.38,z:-2.42,rack:true}
+    : {x:(loose.indexOf(i)-(loose.length-1)/2)*1.37,z:.76,rack:false});
+};
+
 // All meshes are built locally. One renderer is shared between the two tables.
 window.createDiceModel = function (container) {
   const T = window.THREE, pi = Math.PI, tau = 2*pi;
@@ -142,8 +151,21 @@ window.createDiceModel = function (container) {
   const turns=[[0,0,0],[0,0,pi/2],[-pi/2,0,0],[pi/2,0,0],[0,0,-pi/2],[pi,0,0]];
   const rot=(v,yaw)=>new T.Quaternion().setFromEuler(new T.Euler(0,yaw,0)).multiply(
     new T.Quaternion().setFromEuler(new T.Euler(...turns[v-1])));
+  // Open leather beaker. Its pivot is at the rim so the mouth stays over the felt.
+  const beaker=new T.Group();
+  scene.add(beaker);
+  const leather=phong(0x24191b,0x674d40,14);
+  const lining=phong(0x8d1715,0x552019,8);
+  lathe(beaker,[[0,-2.15],[1.35,-2.15],[1.46,-2.06],[1.69,0],[1.53,0]],leather);
+  lathe(beaker,[[1.53,0],[1.46,-.8],[0,-.8]],lining);
+  band(beaker,1.61,0,.085,leather);
+  for(const y of [-.15,-.22,-1.95])band(beaker,1.69+y*.11,y,.021,gold);
+  const beakerShade=shadow(2.25,.005);
+  const packed=[[-.52,-.55],[.52,-.55],[-.52,.55],[.52,.55],[0,0]];
+  const scatter=[[-2.38,-.58],[-1.92,1.92],[-.49,.66],[.93,-.5],[1.98,1.81]];
+  let landings=[];
   let lastW,lastH;
-  function paint({values,held=[],motion='',t=1,open=false}) {
+  function paint({values,held=[],motion='',t=1,open=false,rolls,places,previous,previousValues}) {
     const yacht=values.length===5;
     const w=container.clientWidth,h=container.clientHeight;
     if (!w || !h) return;
@@ -156,9 +178,9 @@ window.createDiceModel = function (container) {
     const lift=motion==='lift' ? ease(clamp((t-.16)/.84)) : open ? 1 : motion==='down' ? 1-ease(t) : 0;
     const shake=motion==='shake' ? Math.sin(pi*t)**.6 : 0;
     const zoom=ease(clamp((lift-.22)/.78));
-    const span=yacht ? Math.max(6.8,2.85*w/h) : Math.max(6.6-zoom*.2,(6.15-zoom*1.23)*w/h);
+    const span=yacht ? 8 : Math.max(6.6-zoom*.2,(6.15-zoom*1.23)*w/h);
     camera.left=-span/2;camera.right=span/2;camera.top=span*h/w/2;camera.bottom=-camera.top;
-    const a=yacht?1.22:.55+.48*zoom, focus=yacht?.5:.97-.85*zoom;
+    const a=yacht?1.49:.55+.48*zoom, focus=yacht?.5:.97-.85*zoom;
     camera.position.set(0,focus+16*Math.sin(a),16*Math.cos(a));
     camera.lookAt(0,focus,0);camera.updateProjectionMatrix();
     tray.visible=trayShade.visible=!yacht;
@@ -168,20 +190,75 @@ window.createDiceModel = function (container) {
     cup.rotation.set(.09*shake*Math.cos(swing),.16*shake*Math.sin(swing)+.34*lift,.18*shake*Math.sin(swing)+lift*.33);
     cupShade.position.x=cup.position.x;cupShade.material.opacity=.9-.89*lift-.18*shake;
     const classic=[[-.64,.38,.13],[0,-.71,-.16],[.64,.38,-.12]];
+    const rolling=yacht&&motion==='roll';
+    const pouring=yacht&&(!rolls||rolling);
+    const phase=(start,end)=>ease(clamp((t-start)/(end-start)));
+    const gather=rolling&&rolls>1?phase(0,.16):1;
+    const tip=rolling?phase(.15,.34):0;
+    const retreat=rolling?phase(.47,.69):0;
+    const mouth=1.52+.33*tip+4.2*retreat;
+    beaker.visible=beakerShade.visible=pouring&&retreat<1;
+    beaker.position.set(mouth,2.2-.36*tip,.73);
+    beaker.rotation.z=tip*1.81;
+    beakerShade.position.set(mouth+tip*.64-.3,.01,1);
+    beakerShade.material.opacity=.72;
+    if(rolling&&t===0){
+      landings=scatter.map(([x,z])=>[x+(Math.random()-.5)*.46,z+(Math.random()-.5)*.48,Math.random()*1.4-.7]);
+    }
+    const mix=(x,y,u)=>x+(y-x)*u;
+    const free=yacht?held.map((v,i)=>v?-1:i).filter(i=>i>=0):[];
     dice.forEach(({body,shade},i)=>{
       body.visible=shade.visible=yacht || (i<3 && lift>.02);
       if(!body.visible)return;
-      const [x,z,yaw]=yacht?[(i-2)*1.36,0,(i%2?1:-1)*.07]:classic[i];
-      const p=motion==='roll' && !held[i] ? clamp(t*(1.16-i*.04)) : 1;
-      const bounce=Math.abs(Math.sin(p*3*pi))*(1-p);
-      const size=yacht?1:.94;
+      let [x,z,yaw]=yacht?[places[i].x,places[i].z,0]:classic[i];
+      let size=yacht?(places[i].rack?.96:1.09):.94;
+      let y=size/2,spin=0,face=values[i];
+      if(yacht&&motion==='hold'){
+        const u=ease(t);
+        x=mix(previous[i].x,x,u);z=mix(previous[i].z,z,u);
+        y+=.6*Math.sin(pi*t);
+      }
+      if(rolling&&held[i]){
+        x=mix(previous[i].x,x,phase(.84,1));
+      }
+      if(pouring&&!held[i]){
+        const k=free.indexOf(i),count=free.length;
+        const [px,pz]=count===1?[0,0]:packed[k];
+        const startX=1.52+px,startZ=.73+pz;
+        const startY=k===4?2.7:1.89;
+        const release=.28+k*.031;
+        if(!rolling||t<release){
+          const u=rolling?phase(.15,release):0;
+          x=mix(previous?.[i].x??startX,mix(startX,2.25,u),gather);
+          z=mix(previous?.[i].z??startZ,mix(startZ,.73+pz*1.72,u),gather);
+          y=mix(.55,mix(startY,1.57,u),gather)+Math.sin(gather*pi)*1.9;
+          size=mix(1.09,.86,gather);
+          face=rolling?previousValues[i]:values[i];
+          spin=tip*.24;
+          yaw=(i-2)*.11;
+        }else{
+          const [ex,ez,angle]=landings[count===1?2:k];
+          const p=clamp((t-release)/(.77-release)),u=1-(1-p)**2;
+          const align=phase(.84,1);
+          // Leftward throw, rebound off the near rail, then decreasing hops.
+          const kick=Math.sin(pi*p)*(ex>0?1.15:1.55);
+          const travel=mix(2.25,ex,u)-kick;
+          x=mix(-2.91+Math.abs(travel+2.91),x,align);
+          z=mix(mix(.73+pz*1.72,ez,u)+Math.sin(pi*p)*.37*(k%2?-1:1),z,align);
+          const hop=p<.31?1-(p/.31)**2:Math.abs(Math.sin((p-.31)/.69*3*pi))*(1-p)**2*1.65;
+          y=mix(.45+hop*1.12,size/2,align)+.48*Math.sin(pi*align);
+          size=mix(.89,size,align);
+          spin=-(1-u)*(1.25+k*.22);
+          yaw=angle*(1-align);
+        }
+      }
       body.scale.setScalar(size);
-      body.quaternion.copy(rot(values[i],yaw));
-      body.rotateX((1-p)**2*tau*(1+i%2));
-      body.rotateZ((1-p)**2*pi*(i%2?-1:1));
-      const active=yacht&&held[i];
-      body.position.set(x+.09*bounce*Math.sin(i*4),size/2+bounce*.97+(active?.12:0),z+(i%2?-1:1)*bounce*.49);
-      shade.position.x=x;shade.position.z=body.position.z;shade.material.opacity=.85-.5*bounce;
+      body.quaternion.copy(rot(face,yaw));
+      body.rotateZ(spin*tau);
+      body.rotateX(spin*pi*(i%2?-1:1));
+      body.position.set(x,y,z);
+      shade.position.x=x-.12*y;shade.position.z=z+.12*y;
+      shade.material.opacity=Math.max(.1,.97-.34*y);
     });
     renderer.render(scene,camera);
   }

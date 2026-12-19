@@ -126,15 +126,37 @@
 
 
 /* Yacht */
-#dice[data-mode=yacht] .dc-play { inset:19% 43% 10% 4%; justify-content:center }
-#dice[data-mode=yacht] .dc-stage { flex:none; aspect-ratio:6.8 / 2.85; margin:1em 0 .3em }
-#dice[data-mode=yacht] .dc-controls { min-height:6.8em; justify-content:flex-start; padding-top:.9em }
+#dice[data-mode=yacht] .dc-play { inset:11% 3% 3% 46%; justify-content:center }
+#dice[data-mode=yacht] .dc-stage {
+  flex:none; aspect-ratio:8/7; width:min(100%,62cqh); margin:.5em 0; isolation:isolate;
+  border-radius:12%; overflow:hidden; background:linear-gradient(145deg,#794222,#f1ba6a 28%,#5b2516 45%,#f3ca80 80%,#66381d);
+  box-shadow:0 .42em .7em #00170fc9,inset 0 0 0 2px #ffdc91;
+}
+#dice[data-mode=yacht] .dc-stage::before {
+  content:"";position:absolute;inset:2%;border-radius:11%;background:#291819;
+  box-shadow:inset 0 0 0 .15em #40231b,inset 0 0 0 .23em #966541;
+}
+#dice[data-mode=yacht] .dc-stage::after {
+  content:"";position:absolute;inset:26% 5% 5%;border-radius:6%;z-index:0;
+  background:repeating-linear-gradient(55deg,#ffffff08 0 1px,transparent 1px 3px),radial-gradient(#b94531,#84251e);
+  box-shadow:inset 0 .24em .7em .25em #380c08bb,0 1px 0 #ffcf7955;
+}
+.dc-rack { display:none }
+#dice[data-mode=yacht] .dc-rack { position:absolute;display:flex;inset:6% 6.875% 75%;justify-content:space-around }
+.dc-rack i { width:18%;border-radius:12%;background:linear-gradient(#21181a,#443331);box-shadow:inset 0 .14em .28em #100708,0 1px 0 #e7b67980 }
+.dc-model { z-index:1 }
+.dc-lift,.dc-holds { z-index:2 }
+#dice[data-mode=yacht] .dc-controls { min-height:5.8em; justify-content:flex-start; padding-top:.3em;gap:.4em }
 #dice[data-mode=yacht] .dc-info { gap:.8em }
-.dc-holds { position:absolute; inset:0; display:flex; align-items:stretch }
-.dc-holds button { width:20%; display:flex; align-items:flex-end; justify-content:center; padding:0 0 .26em; border-radius:.65em; color:#d8e5db }
-.dc-holds button[aria-pressed=true] { color:#ffdd81; background:linear-gradient(transparent 66%,#ffd25922); box-shadow:inset 0 -.12em #ffd673 }
-.dc-holds button:hover:not(:disabled) { color:white; background-color:#ffe7ac0c }
-.dc-holds button span { font-size:.84em }
+.dc-holds { position:absolute; inset:0 }
+.dc-holds button,#dice[data-mode=yacht] .dc-fallback b { position:absolute; width:16%; height:18%; translate:-50% -50%; border-radius:15% }
+.dc-holds button[aria-pressed=true],.dc-holds button:hover:not(:disabled) { box-shadow:inset 0 0 0 2px #ffda76,0 0 .46em #fdb34d88 }
+#dice[data-mode=yacht] .dc-fallback { container-type:inline-size }
+#dice[data-mode=yacht] .dc-fallback b { font-size:17cqw;line-height:.95 }
+@media (aspect-ratio > 6/5) {
+  #dice .dc-score { left:4%;right:auto;width:41%;top:18%;bottom:5% }
+  #dice[data-mode=yacht] .dc-heading { position:fixed;top:1.5cqh;left:50%;translate:-50% 0 }
+}
 .dc-yacht-actions { gap:1em; min-height:3.2em }
 .dc-yacht-actions .dc-action { min-width:8em }
 .dc-yacht-actions:has([data-do=score]) [data-do=roll] { color:#ffe8be; text-shadow:none; box-shadow:inset 0 0 0 .1em #612622,0 .2em #410c0c; background:linear-gradient(#ad3731,#6b1513) }
@@ -147,20 +169,28 @@
 .dc-total { margin-bottom:.55em; border-bottom:1px solid #dab6757d; padding-bottom:.4em; color:#ffe5aa }
 .dc-total>b { font:600 1.4em var(--title); letter-spacing:.12em }
 .dc-total strong { margin-left:.3em; font:bold 1.7em Arial; color:#ffdc74 }
-.dc-lines { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:.74em }
-.dc-lines>div { display:grid; grid-template-rows:repeat(6,1fr); gap:.26em }
-.dc-lines button { padding:0 .67em; border-radius:.34em; background:#7cb9a018; border:1px solid #b9dcc317; color:#e7f4ea; font-weight:600; font-size:.98em }
-.dc-lines i { font:1.42em "Segoe UI Symbol",sans-serif; margin-right:.32em; color:#ffe5b4 }
-.dc-lines button:not(.dc-used) b { color:#8baba1 }
-.dc-lines button.dc-possible b { color:#ffdb79 }
-.dc-lines button.dc-used { background:#ffffff0a; color:#adc4ba }
-.dc-lines button.dc-used b { color:white }
-.dc-lines button:not(:disabled):hover { border-color:#ffe0a8a6 }
-.dc-lines button[aria-pressed=true] { color:#ffe8ba; border-color:#ffda80; background:#793122 }
+.dc-lines { container-type:inline-size; flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:.6em }
+.dc-lines>div { display:grid; grid-template-rows:auto repeat(6,minmax(0,1fr)); gap:.24em; font-size:min(4.25cqw,1.07em) }
+.dc-lines strong { text-align:center; font-size:.9em; color:#ffe4aa; letter-spacing:.2em; line-height:1.35 }
+.dc-lines button { padding:0 .38em; border-radius:.32em; background:#7cb9a018; border:1px solid #b9dcc317; color:#e7f4ea; font-weight:600; white-space:nowrap; line-height:1 }
+.dc-lines i { font:1.27em/1 "Segoe UI Symbol",sans-serif; margin-right:.22em; color:#ffe5b4 }
+.dc-lines small { font-size:.76em; font-weight:400; color:#bfdbd1 }
+.dc-lines b { min-width:1.85em; text-align:right; color:#a4bcb6; font-family:var(--digits) }
+.dc-lines .dc-possible { background:#60431d; border-color:#daaa60; color:#fff1c3 }
+.dc-lines .dc-possible small { color:#ffebbc }
+.dc-lines .dc-possible b { color:#ffdb79 }
+.dc-lines .dc-possible b::before { content:"+" }
+.dc-lines .dc-used { background:#ffffff08; color:#adc4ba }
+.dc-lines .dc-used b { color:#b4e5d3 }
+.dc-lines .dc-used b::before { content:"✓"; font-size:.76em; margin-right:.1em }
+.dc-lines button:not(:disabled):hover { border-color:#ffe0a8 }
+.dc-lines button[aria-pressed=true] { color:#42190b; border-color:#fff4c5; background:linear-gradient(#fff0ad,#ffc15f); box-shadow:0 0 .45em #ffe38b50 }
+.dc-lines button[aria-pressed=true] * { color:inherit }
 .dc-bonus { margin:.75em 0 .35em; color:#ffdd9c; font-size:.88em }
 .dc-progress { height:.3em; overflow:hidden; background:#05120e; border-radius:.2em }
 .dc-progress i { display:block; height:100%; background:linear-gradient(90deg,#da8c32,#ffe697) }
-.dc-legend { text-align:center; font-size:.75em; margin-top:.8em; color:#abcbc1 }
+.dc-legend { text-align:center; font-size:.78em; margin-top:.6em; color:#c8e9de }
+.dc-legend span { color:#ffdb79 }
 @media (max-aspect-ratio: 6/5) {
   #dice { font-size:min(3.45cqw,2.08cqh) }
   .dice-on header { font-size:min(3.15cqw,2.35cqh) }
@@ -187,7 +217,7 @@
   .dc-chips button { font-size:1em }
   .dc-action { font-size:1.2em; min-width:12em }
   #dice[data-mode=yacht] .dc-play { inset:10% 3% 48%; justify-content:flex-start }
-  #dice[data-mode=yacht] .dc-stage { margin:.5cqh 0; width:min(100%,45cqh); align-self:center }
+  #dice[data-mode=yacht] .dc-stage { margin:.5cqh 0; width:min(100%,29cqh); align-self:center }
   #dice[data-mode=yacht] .dc-controls { gap:.55em; min-height:0; padding-top:.4em }
   #dice[data-mode=yacht] .dc-action { min-width:8.4em; font-size:1.02em; min-height:2.7em }
   #dice[data-mode=yacht] .dc-info { font-size:.94em; min-height:1.55em }
@@ -201,7 +231,7 @@
   .dc-fallback { font-size:4.7em }
 }
 @media (max-aspect-ratio:6/5) and (min-aspect-ratio:7/10) {
-  #dice[data-mode=yacht] .dc-stage { width:40cqh }
+  #dice[data-mode=yacht] .dc-stage { width:27cqh }
 }
 @media (prefers-reduced-motion:reduce) {
   #dice * { animation:none!important; transition:none!important }

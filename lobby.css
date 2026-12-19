@@ -312,7 +312,8 @@ h3 { font: bold 1.8em var(--title) }
 .treasure svg { height: 78%; margin: 8% auto }
 .illustrated::before, .double::after {
   content: ""; position: absolute; inset: 0;
-  background: url('assets/coins.png') var(--position) / 300% 200% no-repeat;
+  background: url('assets/coins.png') 0 0 / 300% 200% no-repeat;
+  background-position: var(--position);
 }
 .double::before { transform: translate(-19%,-5%) scale(.8) }
 .double::after { transform: translate(21%,13%) scale(-.69,.69) }

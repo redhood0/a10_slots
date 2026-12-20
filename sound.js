@@ -45,20 +45,21 @@
 
   // Each partial is [Hz, peak gain, decay in seconds, optional delay, optional target Hz].
   const cues = {
-    hover: [[530, .033, .059], [1265, .012, .033]],
-    select: [[415, .064, .09], [982, .025, .052], [1175, .038, .32, .028],
-             [2770, .009, .15, .028], [1760, .019, .24, .095]],
-    close: [[510, .045, .075], [1215, .019, .044], [340, .04, .1, .052]],
-    credit: [[988, .038, .15], [1319, .042, .21, .055], [1976, .032, .36, .11]],
-    loss: [[330, .07, .25], [494, .025, .16], [277, .065, .26, .14],
-           [196, .072, .48, .29], [147, .045, .46, .31]],
-    toggle: [[880, .037, .19], [2090, .009, .092], [1320, .018, .16, .045]],
+    hover: [[523, .021, .056], [1572, .006, .034]],
+    select: [[392, .045, .19], [1179, .013, .089], [659, .038, .31, .047],
+             [1978, .008, .11, .047], [988, .014, .27, .084]],
+    close: [[494, .033, .12], [330, .037, .18, .051]],
+    credit: [[659, .04, .28], [988, .037, .32, .064], [1319, .032, .49, .127],
+             [2644, .008, .23, .127], [1976, .013, .46, .19]],
+    loss: [[330, .046, .29], [494, .016, .18], [247, .043, .28, .128],
+           [196, .049, .49, .253], [147, .03, .52, .27]],
+    toggle: [[659, .029, .105], [1537, .013, .054], [988, .016, .125, .026]],
     chirp: [3910, 4040, 4010, 3940].map((hz, i) => [hz, .012, .045, i * .038, hz + 180]),
     bite: [[690, .049, .065, 0, 310], [2330, .017, .034], [1050, .032, .048, .022, 470]],
     slam: [[225, .115, .24, 0, 64], [470, .054, .11, 0, 122], [1820, .022, .055, .009, 760]],
-    shuffle: [[170, .017, .09, 0, 105], [195, .019, .1, .245, 115]],
-    flip: [[265, .027, .075, .055, 136]],
-    land: [[190, .046, .105, 0, 80]],
+    shuffle: [[170, .017, .09, 0, 105], [195, .035, .13, .334, 115]],
+    flip: [[265, .031, .094, .074, 136], [710, .014, .042, .074, 380]],
+    land: [[190, .047, .13, 0, 80], [462, .018, .076], [267, .014, .061, .031]],
     diceShake: [],
     diceRoll: [],
     cupLift: [[1175, .034, .31, .145], [2790, .009, .11, .145], [1760, .024, .39, .215]],
@@ -74,18 +75,31 @@
   const cooldown = { chirp: .3, bite: .07, slam: .12, guard: .1, gong: .6 };
   const nextCue = {};
 
-  // Shape one filtered noise burst into individual strokes on the table.
+  // All game effects share a bus that can be retired even with strokes pending.
+  let output;
+  function effectsBus() {
+    if (!output) {
+      output = context.createGain();
+      output.connect(context.destination);
+    }
+    return output;
+  }
+
+  // Shape filtered noise into the scrape and snap of each stroke.
   const paper = {
+    select: { from: 3400, to: 1300, peak: .058, strokes: [0, .025, .06] },
+    toggle: { from: 2800, to: 1200, peak: .052, strokes: [0, .032] },
+    slam: { from: 2600, to: 320, peak: .12, strokes: [0, .041, .105] },
     cupLift: { from: 540, to: 1820, peak: .047, strokes: [0, .073, .11, .164] },
     cupDown: { from: 1350, to: 410, peak: .085, strokes: [0, .068] },
-    shuffle: { from: 1900, to: 4300, peak: .085, strokes: [0, .05, .093, .13, .163, .192, .219, .244, .27, .303, .35] },
-    flip: { from: 4200, to: 1500, peak: .105, strokes: [0, .055, .13] },
-    land: { from: 2400, to: 900, peak: .09, strokes: [0, .05] }
+    shuffle: { from: 1300, to: 3700, peak: .083, strokes: [0, .052, .091, .124, .152, .176, .197, .215, .231, .25, .273, .301, .334, .39] },
+    flip: { from: 1600, to: 3900, peak: .093, strokes: [0, .074, .105, .164] },
+    land: { from: 2900, to: 710, peak: .102, strokes: [0, .031, .1] }
   };
   let noise;
   function playPaper({ from, to, peak, strokes }, now) {
     if (!noise) {
-      noise = context.createBuffer(1, Math.ceil(context.sampleRate * .4), context.sampleRate);
+      noise = context.createBuffer(1, Math.ceil(context.sampleRate * .6), context.sampleRate);
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
     }
@@ -100,11 +114,14 @@
     level.gain.setValueAtTime(0, now);
     for (let i = 1; i < strokes.length; i++) {
       const start = now + strokes[i - 1];
-      level.gain.linearRampToValueAtTime(peak * (i % 2 ? .8 : 1), start + .003);
+      const duration = strokes[i] - strokes[i - 1];
+      const strength = peak * (i % 2 ? 1 : .72);
+      level.gain.linearRampToValueAtTime(strength, start + Math.min(.009, duration * .12));
+      level.gain.exponentialRampToValueAtTime(strength * .33, start + duration * .55);
       level.gain.exponentialRampToValueAtTime(.0001, now + strokes[i]);
     }
-    source.connect(filter).connect(level).connect(context.destination);
-    source.start(now);
+    source.connect(filter).connect(level).connect(effectsBus());
+    source.start(now, Math.random() * .18);
     source.stop(end);
   }
 
@@ -117,10 +134,10 @@
       const t = i / rate;
       const phase = 2 * Math.PI * t;
       // Hollow wood or felt-damped tabletop, a hard edge and a brief noisy attack.
-      const body = Math.sin(phase * (shaking ? 475 : 305)) * Math.exp(-95 * t);
-      const click = Math.sin(phase * (shaking ? 1530 : 2280)) + .5 * Math.sin(phase * 3630);
-      const tick = (Math.random() * 2 - 1) * Math.exp(-680 * t);
-      samples[i] = .036 * body + .029 * click * Math.exp(-205 * t) + .052 * tick;
+      const body = Math.sin(phase * (shaking ? 390 : 214)) + .55 * Math.sin(phase * (shaking ? 821 : 517));
+      const click = Math.sin(phase * 1827) + .73 * Math.sin(phase * 3021) + .43 * Math.sin(phase * 4770);
+      const tick = (Math.random() * 2 - 1) * Math.exp(-370 * t);
+      samples[i] = .029 * body * Math.exp(-117 * t) + .029 * click * Math.exp(-298 * t) + .082 * tick;
     }
     return buffer;
   }
@@ -130,30 +147,47 @@
     const buffer = impacts[shaking] ??= makeImpact(shaking);
     diceOutput?.disconnect();
     diceOutput = context.createGain();
-    diceOutput.connect(context.destination);
+    diceOutput.connect(effectsBus());
     function impact(time, strength, pitch) {
       const source = context.createBufferSource();
       const level = context.createGain();
       source.buffer = buffer;
-      source.playbackRate.value = pitch * (.94 + Math.random() * .12);
-      level.gain.value = strength;
+      source.playbackRate.value = pitch * (.82 + Math.random() * .36);
+      level.gain.value = strength * (.73 + Math.random() * .32);
       source.connect(level).connect(diceOutput);
-      source.start(now + time + Math.random() * .008);
+      source.start(now + time + Math.random() * .017);
     }
     for (let die = 0; die < 3; die++) {
       const pitch = .9 + die * .1;
       if (shaking) {
         // The dice strike opposite walls on each change of direction.
         [0, .203, .45, .75].forEach((time, stroke) => {
-          impact(time + die * .019, 1 - stroke * .06, pitch);
+          impact(time + die * .013, 1 - stroke * .06, pitch);
+          impact(time + .041 + die * .009, .39, pitch * 1.13);
           impact(time + .095 + stroke * .034 + die * .024, .72 - stroke * .05, pitch);
         });
       } else {
         // Each die slows and settles at a slightly different time.
-        [0, .085, .148, .205, .279, .38, .52].forEach((time, bounce) => {
-          impact(.74 + die * .058 + time * (1 + die * .09), 1 - bounce * .135, pitch);
+        [0, .14, .244, .32, .377, .421, .456, .485].forEach((time, bounce) => {
+          impact(.74 + die * .071 + time * (1 + die * .32), 1.1 * .78 ** bounce, pitch);
         });
       }
+    }
+  }
+
+  // Decode optional recordings once. Until ready, keep the synthesized attack in sync.
+  const samples = new Map();
+  async function loadSample(name, base64) {
+    try {
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+      const buffer = await context.decodeAudioData(bytes.buffer);
+      let peak = 0;
+      for (let i = 0; i < buffer.numberOfChannels; i++) {
+        for (const x of buffer.getChannelData(i)) peak = Math.max(peak, Math.abs(x));
+      }
+      if (peak > .001) samples.set(name, { buffer, peak });
+    } catch {
+      // An invalid sample leaves the built-in effect available.
     }
   }
 
@@ -174,7 +208,10 @@
         if (context?.state !== 'running' || context.currentTime - lastHover < .095) return;
         lastHover = context.currentTime;
       } else {
-        context ??= new Audio();
+        if (!context) {
+          context = new Audio();
+          for (const [key, data] of Object.entries(window.lobbySamples || {})) loadSample(key, data);
+        }
         if (context.state !== 'running') context.resume().catch(() => {});
       }
 
@@ -182,6 +219,16 @@
       if (cooldown[name]) {
         if (now < nextCue[name]) return;
         nextCue[name] = now + cooldown[name];
+      }
+      const sample = samples.get(name);
+      if (sample) {
+        const source = context.createBufferSource();
+        const level = context.createGain();
+        source.buffer = sample.buffer;
+        level.gain.value = (name === 'cupDown' ? .13 : .085) / sample.peak;
+        source.connect(level).connect(effectsBus());
+        source.start(now);
+        return;
       }
       if (paper[name]) playPaper(paper[name], now);
       if (name === 'diceShake' || name === 'diceRoll') playDice(name === 'diceShake', now);
@@ -197,7 +244,7 @@
         level.gain.setValueAtTime(0, start);
         level.gain.linearRampToValueAtTime(peak, start + .003);
         level.gain.exponentialRampToValueAtTime(.00001, start + decay);
-        voice.connect(level).connect(context.destination);
+        voice.connect(level).connect(effectsBus());
         voice.start(start);
         voice.stop(start + decay);
       }
@@ -212,7 +259,9 @@
       enabled = Boolean(value);
       if (!enabled) {
         payout.pause();
-        diceOutput?.disconnect();
+        output?.disconnect();
+        output = null;
+        for (const name in nextCue) delete nextCue[name];
       }
       try {
         window.localStorage.setItem(key, enabled ? 'on' : 'off');

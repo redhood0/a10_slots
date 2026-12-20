@@ -162,7 +162,7 @@ window.createDice = function (wallet) {
       if(name==='lift'){
         const result=cup.result;
         skills.say(result.won?'win':'loss');
-        sound.play(result.won?'win':'loss');
+        sound.play(result.won?'coinGain':'loss');
         if(result.won)wallet.collect(result.net,$('.dc-profit'));
       }
     }
@@ -308,7 +308,7 @@ window.createDice = function (wallet) {
       best=Math.max(best,total);
       const {payout,net}=yachtBet(yacht.multiplier,total);
       if(payout)wallet.changeCoins(payout);
-      sound.play(net>0?'win':net<0?'loss':'gong');
+      sound.play(net>0?'coinGain':net<0?'loss':'gong');
     } else {
       yacht.rolls=0;
       yacht.held.fill(false);

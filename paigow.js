@@ -125,7 +125,7 @@ window.createPaiGow = function(wallet) {
     if(round.net>=0)wallet.changeCoins(stake+round.net);
     render();
     animate('.pg-bank .pg-tile',true);
-    audio.play(round.net>0?'win':round.net<0?'loss':'flip');
+    audio.play(round.net>0?'coinGain':round.net<0?'loss':'flip');
     if(round.net>0)wallet.collect(round.net,$('.pg-profit'));
   }
   table.addEventListener('click',e=>{

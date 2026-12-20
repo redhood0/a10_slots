@@ -92,7 +92,7 @@ window.createBlackjack = function (wallet) {
     r.phase = 'done';
     speak(r.net > 0 ? 'win' : r.net < 0 ? 'loss' : null);
     if (returned) wallet.changeCoins(returned);
-    audio.play(r.net > 0 ? 'win' : r.net < 0 ? 'loss' : 'close');
+    audio.play(r.net > 0 ? 'coinGain' : r.net < 0 ? 'loss' : 'close');
   }
 
   function dealerTurn() {

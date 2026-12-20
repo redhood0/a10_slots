@@ -237,7 +237,7 @@ window.createCrickets = function(wallet) {
     if (m.phase==='done' && m.stake && won) wallet.changeCoins(m.stake*2);
     save();
     render();
-    sound.play(won ? (m.phase==='done'&&m.stake?'win':'credit'):'loss');
+    sound.play(won ? (m.phase==='done'&&m.stake?'coinGain':'credit'):'loss');
     if (m.phase==='done' && m.stake && won) wallet.collect(m.stake,news.querySelector('strong'));
   }
 

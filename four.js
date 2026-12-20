@@ -351,7 +351,7 @@ window.createFour = function (wallet) {
         const reward = player.reward;
         if (reward) wallet.changeCoins(reward);
         phase('summary', 0);
-        audio.play(['win', 'credit', 'close', 'loss'][player.rank - 1]);
+        audio.play(['coinGain', 'coinGain', 'close', 'loss'][player.rank - 1]);
         if (reward > 0) wallet.collect(reward,$('.r0'));
         break;
       }

@@ -194,11 +194,14 @@
   // Qvantor, Coin Shower (CC0) https://freesound.org/people/Qvantor/sounds/878613/
   const payout = document.querySelector('#payout');
   payout.volume = .48;
+  const coinGain = document.querySelector('#coin-gain');
+  coinGain.volume = .5;
   function play(name) {
     if (!enabled) return;
-    if (name === 'win') {
-      payout.currentTime = 0;
-      payout.play().catch(() => {});
+    if (name === 'win' || name === 'coinGain') {
+      const clip = name === 'coinGain' ? coinGain : payout;
+      clip.currentTime = 0;
+      clip.play().catch(() => {});
       return;
     }
     if (!Audio || !Array.isArray(cues[name])) return;
@@ -259,6 +262,7 @@
       enabled = Boolean(value);
       if (!enabled) {
         payout.pause();
+        coinGain.pause();
         output?.disconnect();
         output = null;
         for (const name in nextCue) delete nextCue[name];

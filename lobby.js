@@ -175,7 +175,7 @@
   function addCoins(amount) {
     changeCoins(amount);
     refreshTables();
-    audio.play('credit');
+    audio.play('coinGain');
     receipt.textContent = '已到账 ' + format.format(amount) + ' 金币 · 未扣款';
     clearTimeout(receiptTimer);
     receiptTimer = setTimeout(() => { receipt.textContent = ''; }, 1800);

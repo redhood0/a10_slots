@@ -1,2 +1,6 @@
 # Portable build and local media previews
 /dist/
+# Local source audio and unused artwork
+/assets/casino-lofi.m4a
+/assets/lounge.png
+/assets/dealer.png

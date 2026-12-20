@@ -67,6 +67,10 @@
     gong: [[392, .058, 1.1, 0, 451], [396, .032, .89, 0, 456], [685, .031, .61, 0, 788],
            [1055, .021, .48], [1634, .015, .32], [2830, .009, .078]]
   };
+  // A rising pentatonic chime for the contributing cards in an exhibit.
+  [523,587,659,784,880].forEach((hz,i) => {
+    cues['museum'+i] = [[hz,.061,.25],[hz*2,.026,.12],[hz*3.01,.012,.16]];
+  });
   const cooldown = { chirp: .3, bite: .07, slam: .12, guard: .1, gong: .6 };
   const nextCue = {};
 

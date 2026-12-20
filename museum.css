@@ -1,0 +1,268 @@
+/* The lobby miniature and the game use the same artifact atlas and card faces. */
+.mu-item {
+  display:block; aspect-ratio:1; flex:none; width:3em;
+  /* Keep the large offline data URL out of CSS variable substitution. */
+  background-image:url("assets/museum-items.png");
+  background-position:calc(var(--x)*100%/3) calc(var(--y)*100%/3);
+  background-size:400% 400%;
+  filter:drop-shadow(0 .1em .05em #240e0955); image-rendering:pixelated;
+}
+/* The open fan spans slightly more than one cell on the painted sheet. */
+.mu-item[data-icon="9"] { background-size:374% 400%; background-position-x:33% }
+.mu-item:is([data-icon="8"],[data-icon="10"]) { clip-path:inset(0 6%) }
+.mu-item[data-icon="6"] { clip-path:inset(0 4%) }
+.mu-s0 { --ink:#006357; --tint:#b6edce }
+.mu-s1 { --ink:#214d9d; --tint:#cedfff }
+.mu-s2 { --ink:#a92333; --tint:#ffd1b3 }
+.mu-s3 { --ink:#874113; --tint:#ffdb8c }
+.mu-card {
+  width:var(--card); aspect-ratio:.704; position:relative; display:block; flex:none;
+  color:var(--ink); font:bold calc(var(--card)*.12)/1 var(--digits);
+  background:radial-gradient(ellipse at 49% 54%,var(--tint),transparent 58%),
+    linear-gradient(135deg,#fff5d9,#fff9e7 50%,#f7dfaf);
+  border:.14em solid #ffefbe; border-radius:.56em;
+  box-shadow:0 0 0 .095em #382016,inset 0 0 0 .09em var(--ink),
+    inset 0 0 0 .23em #ffefbe,inset 0 0 0 .3em #b67e38,
+    0 .24em #a16537,0 .34em #211918,0 .64em .5em #06141195;
+}
+.mu-card .mu-item { position:absolute; width:77%; top:24%; left:11.5% }
+.mu-rank { position:absolute; top:5%; left:8%; font:1000 2.06em/.98 Georgia,serif; letter-spacing:-.06em }
+.mu-suit {
+  position:absolute; top:6.5%; right:9%; color:#fff7d6; background:var(--ink);
+  border-radius:.15em; padding:.26em .32em; font:bold .91em/1 var(--title);
+}
+.mu-card>b {
+  position:absolute; bottom:6.5%; left:0; width:100%; font:bold 1.02em/1.2 var(--title);
+  text-align:center; white-space:nowrap; letter-spacing:.05em;
+}
+[data-game=museum] .prop { --card:5.95cqw; bottom:30% }
+[data-game=museum] .mu-card { position:absolute; bottom:9%; left:50%; transform-origin:50% 95%; translate:-50% 0 }
+[data-game=museum] .mu-card:first-child { rotate:-30deg; margin-left:-12% }
+[data-game=museum] .mu-card:nth-child(2) { rotate:28deg; margin-left:12% }
+[data-game=museum] .mu-card:last-child { bottom:18%; rotate:-4deg }
+@media (max-aspect-ratio:1/1) {
+  [data-game=museum] .prop { --card:9.5cqw }
+}
+
+.mu-on header { font-size:min(1.53cqw,2.72cqh); padding:2.8cqh 2.7cqw 0 }
+.mu-on .balance { display:none }
+#museum {
+  position:absolute; inset:0; overflow:hidden; isolation:isolate;
+  background:#002524; color:#ffefc5; text-align:center;
+  font:600 min(1.38cqw,2.44cqh)/1.25 var(--digits);
+  --card:min(10.7cqw,16.9cqh);
+}
+.mu-scene {
+  position:absolute; inset:0; z-index:-2;
+  background:linear-gradient(#06091770,transparent 18%,transparent 82%,#00131788),
+    url("assets/museum-night.png") center top / 100% 100% no-repeat;
+}
+.mu-dust { position:absolute; inset:0 0 45%; pointer-events:none; z-index:-1 }
+.mu-dust i,.mu-spark {
+  position:absolute; width:.17em; aspect-ratio:1; background:#ffeda0;
+  box-shadow:0 0 .45em .09em #ffb343; animation:mu-float 6s linear infinite;
+}
+@keyframes mu-float {
+  0%,100% { opacity:0 }
+  50% { opacity:1 }
+  to { translate:2em -5em }
+}
+.mu-brand {
+  position:absolute; top:6.2%; left:calc(2.7cqw + 1.75em); translate:0 -50%;
+  display:flex; align-items:center; gap:.32em; color:#ffe6a1; text-shadow:0 .075em #732c10,0 .1em .15em #090308;
+  font:bold 2.04em/1 var(--brush); letter-spacing:.06em;
+}
+.mu-brand small {
+  font:bold .34em/1 var(--title); writing-mode:vertical-rl; color:#fff3c9; background:#a92721;
+  border:.1em solid #ffcf78; border-radius:.16em; padding:.18em .2em; text-shadow:none;
+}
+.mu-help {
+  position:absolute; top:6.2%; right:calc(2.7cqw + min(16.7cqw,29cqh)); translate:0 -50%;
+  padding:.5em 1em; border:1px solid #edbd70; color:#ffe2a3; background:#1a1113ed; border-radius:2em;
+}
+.mu-plaque,.mu-dialog {
+  border:.12em solid #edbf72; border-radius:.62em;
+  background:linear-gradient(130deg,#26343bfa,#0b1724fa 58%,#192431fa);
+  box-shadow:0 0 0 .14em #401b16,0 .32em #6d351c,0 .6em 1em #0a060ab3,
+    inset 0 0 0 .2em #16151d,inset 0 0 0 .26em #b87a43;
+}
+.mu-goal,.mu-cabinet {
+  position:absolute; top:16.5%; width:16em; height:12.75em;
+  display:flex; flex-direction:column; justify-content:space-evenly; align-items:center; padding:.65em .95em;
+  text-shadow:0 .1em #100e17;
+}
+.mu-goal { left:3.2% }
+.mu-cabinet { right:3.2% }
+.mu-heading,.mu-headline { display:flex; align-items:center; justify-content:center; gap:.44em; color:#ffdf96; font:bold 1.2em var(--title); letter-spacing:.05em }
+.mu-heading svg,.mu-headline svg,.mu-readout svg { width:2.1em; height:.6em }
+#museum svg:last-child { transform:scaleX(-1) }
+.mu-goal .mu-heading { width:100%; background:linear-gradient(90deg,transparent,#8e3520,transparent); padding:.22em 0 }
+.mu-total { font:bold 1.25em var(--digits); color:#ead6b4 }
+.mu-total strong { font:bold 1.84em/1 var(--digits); color:#ffda6e; display:inline-block; text-shadow:0 .075em #773311 }
+.mu-meter { width:91%; height:.66em; padding:.09em; background:#060d16; border:1px solid #946f4e; border-radius:1em }
+.mu-meter i { display:block; background:linear-gradient(#fff7ae,#ffae2a); height:100%; border-radius:inherit; box-shadow:0 0 .52em #fe9d29 }
+.mu-feature,.mu-set,.mu-cabinet button { display:flex; gap:.48em; align-items:center; justify-content:center; position:relative }
+.mu-feature .mu-item { width:2.25em }
+.mu-feature b,.mu-set b { color:#69f3d1; font-size:1.14em }
+.mu-stamps { width:100%; display:flex; justify-content:space-evenly }
+.mu-stamps span {
+  background:#090f19; color:#b3a696; border:.1em dashed #907964; font:bold 1em/1 var(--title);
+  padding:.46em .32em; border-radius:.22em;
+}
+.mu-stamps .lit { color:var(--ink); background:var(--tint); text-shadow:none; border:.1em solid #fff1ac }
+.mu-stamps .pending:not(.lit) { color:var(--tint); border-color:var(--tint); box-shadow:0 0 .35em var(--tint) }
+.mu-cabinet button { font-size:.91em; width:96%; min-height:2.35em; background:#3b3130; border:1px solid #9e744e; color:#ffdc97; border-radius:.25em }
+.mu-cabinet button .mu-item { width:1.65em }
+.mu-readout,.mu-hand,.mu-stage,.mu-bar {
+  display:flex; position:absolute; width:100%; left:0; justify-content:center; align-items:center;
+}
+.mu-readout {
+  top:50.5%; translate:0 -50%; width:max-content; left:50%; transform:translateX(-50%);
+  height:3.25em; min-width:23em; padding:0 1.4em; gap:.64em; color:#fff1cb;
+  background:linear-gradient(180deg,#30212a,#160f19); border:.1em solid #ebb867;
+  border-radius:.45em; box-shadow:0 0 0 .15em #391e14,0 .32em .5em #0b030acc,inset 0 0 0 .15em #37202a;
+}
+.mu-readout b { font-size:1.23em; min-width:3em }
+.mu-pts,.mu-mult { font:bold 1.42em/1 var(--digits); padding:.18em .4em; min-width:2.25em; border-radius:.18em; color:white; text-shadow:0 .08em #0006 }
+.mu-pts { background:#167bc0; box-shadow:0 .1em #0a3c78 }
+.mu-mult { background:#d14336; box-shadow:0 .1em #851c1c }
+.mu-readout strong { font-size:1.58em; color:#ffdd6c; min-width:3em }
+.mu-hand { top:70.3%; translate:0 -50%; gap:min(1.12cqw,1.75cqh) }
+.mu-hand .mu-card {
+  rotate:var(--angle); translate:0 var(--arc);
+  transition:translate .16s ease-out,rotate .16s,filter .16s;
+}
+.mu-hand .mu-card[aria-pressed=true] {
+  translate:0 calc(var(--arc) - 2.95cqh); rotate:0deg; outline:.2em solid #ffe65f; outline-offset:.06em;
+  filter:drop-shadow(0 0 .6em #ffc73c);
+}
+.mu-hand .mu-card:disabled { cursor:default; filter:brightness(.75) }
+.mu-card.mu-extra { filter:brightness(.66) saturate(.7)!important }
+.mu-stage { top:29%; translate:0 -50%; gap:.55em; --card:min(7.7cqw,13cqh) }
+.mu-stage .mu-card { filter:drop-shadow(0 0 .6em #ffbc54) }
+.mu-busy :is(.mu-hand,.mu-bar) { pointer-events:none }
+.mu-busy .mu-hand [aria-pressed=true] { opacity:0 }
+.mu-bar { bottom:3.7%; gap:1.32em }
+.mu-btn {
+  --top:#374856; --bottom:#1b2a36; --edge:#0d1421; --line:#a49b7c;
+  display:inline-flex; align-items:center; justify-content:center; gap:.58em;
+  border:.1em solid var(--line); padding:.62em 1em; min-width:7.4em; border-radius:.4em;
+  font-size:1.19em; line-height:1; font-weight:800; color:#fff5d8; text-shadow:0 .09em #0d070759;
+  background:linear-gradient(var(--top),var(--bottom)); box-shadow:inset 0 .1em #ffffff33,0 .2em var(--edge),0 .27em #0f141e,0 .38em .36em #01080a8a;
+}
+.mu-btn b { color:#fff3ae; background:#110c1944; padding:.2em .44em; border-radius:.2em; font:900 .95em/1 var(--digits) }
+.mu-btn svg { width:1.3em; height:1.3em }
+.mu-btn.mu-small { font-size:.96em; min-width:7.3em; height:2.62em }
+.mu-btn.mu-teal { --top:#1caf91; --bottom:#04796e; --edge:#003f43; --line:#85f4ce }
+.mu-btn.mu-red { --top:#d35c42; --bottom:#ac3228; --edge:#5b1519; --line:#ffb181 }
+.mu-btn:disabled { cursor:default; filter:saturate(.65) brightness(.83) }
+.mu-btn:active:not(:disabled) { translate:0 .15em }
+@media (hover:hover) {
+  #museum button:not(:disabled,.mu-card):hover { filter:brightness(1.22) }
+  .mu-hand button:not(:disabled,[aria-pressed=true]):hover { translate:0 calc(var(--arc) - 1.4cqh); filter:brightness(1.07) }
+  .mu-choices button:hover { translate:0 -.35em }
+}
+.mu-pop {
+  position:absolute; left:50%; top:0; translate:-50% -80%; font:bold 1.45em var(--digits); white-space:nowrap; z-index:1;
+  color:#ffffbd; text-shadow:0 2px #51200c,0 0 .25em #180508,0 0 .3em #d55700;
+  animation:mu-score .52s ease-out forwards;
+}
+.mu-cabinet .mu-pop { font-size:1.1em }
+@keyframes mu-score { from { scale:.6 } 30% { scale:1.25 } to { transform:translateY(-1.45em); opacity:0 } }
+.mu-spark { pointer-events:none; animation:none; width:.32em; z-index:2 }
+.mu-spark:nth-child(odd) { background:#7dffe9; box-shadow:0 0 .55em .1em #67d8ff }
+
+
+.mu-result:not([hidden]) {
+  display:grid; position:absolute; inset:0; place-items:center; background:#081020bf;
+  backdrop-filter:blur(4px); z-index:1; animation:mu-appear .3s ease-out;
+}
+.mu-summary { padding:1.6em 2em; min-width:24em }
+.mu-headline { font-size:1.8em }
+.mu-summary p { margin:.65em 0 }
+.mu-summary strong { font-size:1.4em; color:#73f5ce }
+.mu-summary small { color:#f5d4a0; font-size:.95em }
+.mu-choices,.mu-end { display:flex; justify-content:center; gap:1.1em; margin:1.3em 0 }
+.mu-choices button {
+  display:flex; flex-direction:column; align-items:center; gap:.72em; width:11.8em; padding:1em .75em;
+  color:#42201c; background:linear-gradient(145deg,#fff7dc,#eac990); border:.12em solid #ffecb5;
+  border-radius:.5em; box-shadow:inset 0 0 0 .12em #7c4a28,inset 0 0 0 .3em #ffecb5,inset 0 0 0 .36em #b78442,0 .28em #9b572e;
+  transition:translate .16s; animation:mu-appear .36s ease-out;
+}
+.mu-choices b { font:bold 1.25em var(--title); color:#973524 }
+.mu-choices .mu-item { width:6.3em }
+.mu-choices span { line-height:1.5; font-size:.95em }
+@keyframes mu-appear { from { opacity:0; scale:.95 } }
+.mu-dialog {
+  font:500 clamp(14px,min(1.32vw,2.5dvh),24px)/1.6 var(--digits);
+  max-height:89dvh; width:min(37em,94vw); padding:1.5em; text-align:center; overflow:auto;
+}
+.mu-dialog p { margin:.9em 0; text-align:left }
+.mu-dialog form { margin-top:1.3em }
+.mu-types { display:grid; grid-template-columns:1fr 1fr; gap:.28em .55em }
+.mu-types>div,.mu-owned { background:#060d195c; display:flex; align-items:center; gap:.5em; padding:.4em; font-size:.9em }
+.mu-types b,.mu-owned b { min-width:3.2em; color:#ffdf96 }
+.mu-types strong { margin-left:auto; color:#74dec8 }
+.mu-owned,.mu-deck { margin:.7em 0 }
+.mu-deck { display:grid; align-items:center; grid-template-columns:2.8em repeat(13,1fr); gap:.16em; color:#847e7a }
+.mu-deck b { color:var(--tint) }
+.mu-deck span { font-weight:bold; padding:.28em 0; background:#14131b; border-radius:.2em }
+.mu-deck .left { background:var(--tint); color:var(--ink) }
+
+@media (max-aspect-ratio: 7/5) {
+  #museum { font-size:1.58cqw }
+  .mu-goal,.mu-cabinet { top:19%; width:15em }
+  .mu-hand { top:71% }
+  .mu-bar { bottom:5% }
+}
+@media (max-aspect-ratio: 11/10) {
+  #museum { font-size:min(3.08cqw,1.8cqh); --card:min(20.8cqw,12.9cqh) }
+  .mu-on header { padding:1.7cqh 3cqw 0; font-size:min(3.32cqw,1.94cqh) }
+  .mu-brand { top:4.1%; font-size:1.66em; left:calc(3cqw + 2.1em) }
+  .mu-help { top:4.1%; padding:.38em .6em; right:calc(3cqw + 11em) }
+  .mu-scene {
+    background-size:100% 100%,auto 73%; background-position:center top;
+    background-color:#002524;
+    mask-image:linear-gradient(black 50%,transparent 80%);
+  }
+  .mu-dust { bottom:60% }
+  .mu-goal,.mu-cabinet { top:24%; width:46%; height:16.5%; padding:.45em .58em; font-size:min(3cqw,1.68cqh) }
+  .mu-goal { left:2.6% }
+  .mu-cabinet { right:2.6% }
+  .mu-cabinet button { min-height:1.94em; gap:.32em }
+  .mu-goal .mu-heading { padding:.1em 0 }
+  .mu-total { font-size:1.04em }
+  .mu-feature .mu-item { width:1.68em }
+  .mu-stamps span { padding:.33em .28em }
+  .mu-stamps { max-width:15em }
+  .mu-readout { top:45%; height:3em }
+  .mu-hand {
+    top:69%; display:grid; grid-template-columns:repeat(4,var(--card)); gap:1.9cqh min(2.9cqw,2cqh);
+  }
+  .mu-hand .mu-card { --arc:0px!important; --angle:0deg!important }
+  .mu-hand .mu-card[aria-pressed=true] { translate:0 -1.05cqh }
+  .mu-stage { top:15.5%; --card:min(16cqw,10.4cqh) }
+  .mu-bar { bottom:3.1%; gap:1.45cqw }
+  .mu-btn { font-size:1.16em; padding:.68em .52em; min-width:6.65em; gap:.3em }
+  .mu-btn.mu-small { min-width:6em; height:3.1em }
+  .mu-btn svg { display:none }
+  .mu-summary { padding:1.5em 1em; max-width:94% }
+  .mu-choices { gap:.7em; flex-direction:column }
+  .mu-choices button { display:grid; width:100%; grid-template-columns:5em 1fr; gap:.18em .85em; text-align:left; font-size:1.1em; padding:.7em 1em }
+  .mu-choices .mu-item { grid-row:span 2; width:4.6em }
+  .mu-dialog { padding:1.15em .95em }
+  .mu-deck { gap:.1em; font-size:.86em }
+}
+@media (max-aspect-ratio:7/10) {
+  [data-game=museum] .prop { --card:min(13.5cqw,6.9cqh) }
+  .mu-scene { background-size:100% 100%,auto 54%; background-position:center top,center 4.5cqh }
+  .mu-scene::before { content:""; position:absolute; inset:0 0 90%; background:linear-gradient(#060d19 45%,transparent) }
+  .mu-goal,.mu-cabinet { top:25% }
+}
+@media (max-width:600px) {
+  .mu-types { grid-template-columns:1fr }
+  .mu-dialog .mu-headline { font-size:1.5em }
+}
+@media (prefers-reduced-motion:reduce) {
+  #museum * { animation:none!important; transition:none!important }
+}
